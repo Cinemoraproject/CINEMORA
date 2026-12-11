@@ -9,7 +9,7 @@ const movies = [
   { title: "Stranger Things", year: 2016, type: "Series", genre: "Sci-Fi" },
   { title: "Breaking Bad", year: 2008, type: "Series", genre: "Drama" },
   { title: "Inception", year: 2010, type: "Movie", genre: "Thriller" },
-  { title: "The Witcher", year: 2019, type: "Series", genre: "Fantasy" },
+{ id:5,title:"The Last of Us",year:2023,genre:"Drama",rating:"8.7",type:"Series",image:"https://image.tmdb.org/t/p/w500/uDgy6hy.list.jpg",description:"A hardened survivor takes charge of a 14-year-old girl who may be humanity's last hope."},
 ];
 
 export default function Home() {
