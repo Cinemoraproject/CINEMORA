@@ -2,80 +2,146 @@
 
 import { useState } from "react";
 
-const movies = [
+type Season = {
+  season: number;
+  episodes: number;
+};
+
+type Movie = {
+  title: string;
+  year: number;
+  type: "Movie" | "Series";
+  genre: string;
+  rating: string;
+  image: string;
+  backdrop: string;
+  story: string;
+  videoId: string;
+  director: string;
+  cast: string[];
+  runtime?: string;
+  language: string;
+  seasons?: Season[];
+};
+
+const movies: Movie[] = [
   {
     title: "Avengers: Endgame",
     year: 2019,
     type: "Movie",
-    genre: "Action",
+    genre: "Action, Adventure, Sci-Fi",
     rating: "8.4",
     image: "https://image.tmdb.org/t/p/w500/or06FN3Dka5tukK1e9sl16pB3iy.jpg",
     backdrop: "https://image.tmdb.org/t/p/original/or06FN3Dka5tukK1e9sl16pB3iy.jpg",
-    story: "After the devastating events of Infinity War, the Avengers assemble once more to reverse Thanos' actions and restore balance to the universe.",
-    trailer: "https://www.youtube.com/results?search_query=Avengers+Endgame+official+trailer",
+    story:
+      "After the devastating events of Infinity War, the Avengers assemble once more to reverse Thanos' actions and restore balance to the universe.",
+    videoId: "hA6hldpSTF8",
+    director: "Anthony Russo, Joe Russo",
+    cast: ["Robert Downey Jr.", "Chris Evans", "Mark Ruffalo", "Chris Hemsworth", "Scarlett Johansson"],
+    runtime: "3h 1m",
+    language: "English",
   },
   {
     title: "Interstellar",
     year: 2014,
     type: "Movie",
-    genre: "Sci-Fi",
+    genre: "Adventure, Drama, Sci-Fi",
     rating: "8.7",
     image: "https://image.tmdb.org/t/p/w500/gEU2QniE6E77NI6lCU6MxlNBvIx.jpg",
     backdrop: "https://image.tmdb.org/t/p/original/xJHokMbljvjADYdit5fK5VQsXEG.jpg",
-    story: "A team of explorers travels beyond this galaxy to discover whether mankind has a future among the stars.",
-    trailer: "https://www.youtube.com/results?search_query=Interstellar+official+trailer",
+    story:
+      "A team of explorers travels beyond this galaxy to discover whether mankind has a future among the stars.",
+    videoId: "zSWdZVtXT7E",
+    director: "Christopher Nolan",
+    cast: ["Matthew McConaughey", "Anne Hathaway", "Jessica Chastain", "Michael Caine"],
+    runtime: "2h 49m",
+    language: "English",
   },
   {
     title: "Stranger Things",
     year: 2016,
     type: "Series",
-    genre: "Sci-Fi",
+    genre: "Drama, Fantasy, Sci-Fi",
     rating: "8.6",
     image: "https://image.tmdb.org/t/p/w500/x2LSRK2Cm7MZhjluni1msVJ3wDF.jpg",
     backdrop: "https://image.tmdb.org/t/p/original/56v2KjBlU4XaOv9rVYEQypROD7P.jpg",
-    story: "When a young boy disappears, a small town uncovers a mystery involving secret experiments and supernatural forces.",
-    trailer: "https://www.youtube.com/results?search_query=Stranger+Things+official+trailer",
+    story:
+      "When a young boy disappears, a small town uncovers a mystery involving secret experiments and supernatural forces.",
+    videoId: "yXnk3bIE1sk",
+    director: "The Duffer Brothers",
+    cast: ["Millie Bobby Brown", "Finn Wolfhard", "Winona Ryder", "David Harbour"],
+    language: "English",
+    seasons: [
+      { season: 1, episodes: 8 },
+      { season: 2, episodes: 9 },
+      { season: 3, episodes: 8 },
+      { season: 4, episodes: 9 },
+    ],
   },
   {
     title: "Breaking Bad",
     year: 2008,
     type: "Series",
-    genre: "Drama",
+    genre: "Crime, Drama, Thriller",
     rating: "9.5",
     image: "https://image.tmdb.org/t/p/w500/ztkUQFLlC19CCMYHW9o1zWhJRNq.jpg",
     backdrop: "https://image.tmdb.org/t/p/original/tsRy63Mu5cu8etL1X7ZLyf7UP1M.jpg",
-    story: "A chemistry teacher diagnosed with cancer turns to manufacturing illegal drugs to secure his family's future.",
-    trailer: "https://www.youtube.com/results?search_query=Breaking+Bad+official+trailer",
+    story:
+      "A chemistry teacher diagnosed with cancer turns to manufacturing illegal drugs to secure his family's future.",
+    videoId: "HhesaQXLuRY",
+    director: "Vince Gilligan",
+    cast: ["Bryan Cranston", "Aaron Paul", "Anna Gunn", "Dean Norris"],
+    language: "English",
+    seasons: [
+      { season: 1, episodes: 7 },
+      { season: 2, episodes: 13 },
+      { season: 3, episodes: 13 },
+      { season: 4, episodes: 13 },
+      { season: 5, episodes: 16 },
+    ],
   },
   {
     title: "Inception",
     year: 2010,
     type: "Movie",
-    genre: "Thriller",
+    genre: "Action, Sci-Fi, Thriller",
     rating: "8.8",
     image: "https://image.tmdb.org/t/p/w500/oYuLEt3zVCKq57qu2F8dT7NIa6f.jpg",
     backdrop: "https://image.tmdb.org/t/p/original/s3TBrRGB1iav7gFOCNx3H31MoES.jpg",
-    story: "A skilled thief who steals secrets through dreams is given a seemingly impossible task: planting an idea in someone's mind.",
-    trailer: "https://www.youtube.com/results?search_query=Inception+official+trailer",
+    story:
+      "A skilled thief who steals secrets through dreams is given a seemingly impossible task: planting an idea in someone's mind.",
+    videoId: "YoHD9XEInc0",
+    director: "Christopher Nolan",
+    cast: ["Leonardo DiCaprio", "Joseph Gordon-Levitt", "Elliot Page", "Tom Hardy"],
+    runtime: "2h 28m",
+    language: "English",
   },
   {
     title: "The Witcher",
     year: 2019,
     type: "Series",
-    genre: "Fantasy",
+    genre: "Action, Adventure, Fantasy",
     rating: "7.9",
     image: "https://image.tmdb.org/t/p/w500/cZ0d3rtvXPVvuiX22sP79K3Hmjz.jpg",
     backdrop: "https://image.tmdb.org/t/p/original/jBJWaqoSCiARWtfV0GlqHrcdidd.jpg",
-    story: "Geralt of Rivia, a mutated monster hunter, struggles to find his place in a world where people often prove more wicked than beasts.",
-    trailer: "https://www.youtube.com/results?search_query=The+Witcher+official+trailer",
+    story:
+      "Geralt of Rivia, a mutated monster hunter, struggles to find his place in a world where people often prove more wicked than beasts.",
+    videoId: "ndl1W4ltcmg",
+    director: "Lauren Schmidt Hissrich",
+    cast: ["Henry Cavill", "Anya Chalotra", "Freya Allan", "Joey Batey"],
+    language: "English",
+    seasons: [
+      { season: 1, episodes: 8 },
+      { season: 2, episodes: 8 },
+      { season: 3, episodes: 8 },
+    ],
   },
 ];
 
 export default function Home() {
   const [search, setSearch] = useState("");
-  const [language, setLanguage] = useState("EN");
-  const [selectedMovie, setSelectedMovie] =
-    useState<(typeof movies)[number] | null>(null);
+  const [language, setLanguage] = useState<"EN" | "বাংলা">("EN");
+  const [selectedMovie, setSelectedMovie] = useState<Movie | null>(null);
 
   const bn = language === "বাংলা";
   const filtered = movies.filter((movie) =>
@@ -84,34 +150,34 @@ export default function Home() {
 
   return (
     <main className="min-h-screen bg-[#080b14] text-white">
-      <nav className="flex items-center justify-between px-6 py-5 border-b border-white/10">
+      <nav className="flex items-center justify-between border-b border-white/10 px-6 py-5">
         <h1 className="text-2xl font-black tracking-widest text-red-500">
           CINEMORA
         </h1>
         <button
           onClick={() => setLanguage(bn ? "EN" : "বাংলা")}
-          className="rounded-full border border-white/30 px-4 py-2 hover:border-red-500 transition"
+          className="rounded-full border border-white/30 px-4 py-2 transition hover:border-red-500"
         >
           {language}
         </button>
       </nav>
 
-      <section className="relative min-h-[500px] md:min-h-[600px] flex items-center overflow-hidden px-6 py-20">
+      <section className="relative flex min-h-[500px] items-center overflow-hidden px-6 py-20 md:min-h-[600px]">
         <img
           src="https://image.tmdb.org/t/p/original/or06FN3Dka5tukK1e9sl16pB3iy.jpg"
           alt="Avengers Endgame"
-          className="absolute inset-0 w-full h-full object-cover object-center"
+          className="absolute inset-0 h-full w-full object-cover object-center"
         />
         <div className="absolute inset-0 bg-gradient-to-r from-[#080b14] via-[#080b14]/80 to-transparent" />
         <div className="absolute inset-0 bg-black/20" />
         <div className="relative z-10 max-w-3xl">
-          <p className="text-red-400 tracking-[0.3em] mb-5 font-bold">
+          <p className="mb-5 font-bold tracking-[0.3em] text-red-400">
             CINEMORA ORIGINAL COLLECTION
           </p>
-          <h2 className="text-4xl md:text-6xl font-black mb-5">
+          <h2 className="mb-5 text-4xl font-black md:text-6xl">
             {bn ? "তোমার সিনেমার নতুন জগৎ" : "Discover Your Next Story"}
           </h2>
-          <p className="text-gray-300 text-lg mb-8">
+          <p className="mb-8 text-lg text-gray-300">
             {bn
               ? "বিশ্বের সেরা মুভি ও সিরিজ খুঁজে নাও এক জায়গায়।"
               : "Explore the world of movies and series, all in one place."}
@@ -122,7 +188,7 @@ export default function Home() {
                 behavior: "smooth",
               })
             }
-            className="bg-red-600 hover:bg-red-700 px-8 py-3 rounded-full font-bold transition"
+            className="rounded-full bg-red-600 px-8 py-3 font-bold transition hover:bg-red-700"
           >
             {bn ? "এখনই ঘুরে দেখো" : "Explore Now"}
           </button>
@@ -130,10 +196,10 @@ export default function Home() {
       </section>
 
       <section className="px-6 py-12 text-center">
-        <h2 className="text-3xl font-bold mb-4">
+        <h2 className="mb-4 text-3xl font-bold">
           {bn ? "তোমার পছন্দের সিনেমা খুঁজুন" : "Find Your Favorite"}
         </h2>
-        <p className="text-gray-400 mb-7">
+        <p className="mb-7 text-gray-400">
           {bn
             ? "মুভি ও সিরিজের নাম লিখে সার্চ করো।"
             : "Search for your favorite movies and series."}
@@ -144,39 +210,40 @@ export default function Home() {
           placeholder={
             bn ? "মুভি বা সিরিজ খুঁজুন..." : "Search movies or series..."
           }
-          className="w-full max-w-xl rounded-full bg-white/10 border border-white/20 px-6 py-4 outline-none focus:border-red-500"
+          className="w-full max-w-xl rounded-full border border-white/20 bg-white/10 px-6 py-4 outline-none focus:border-red-500"
         />
       </section>
 
-      <section id="movies" className="px-6 py-10 max-w-7xl mx-auto">
-        <h2 className="text-2xl font-bold mb-7">
+      <section id="movies" className="mx-auto max-w-7xl px-6 py-10">
+        <h2 className="mb-7 text-2xl font-bold">
           {bn ? "জনপ্রিয় মুভি ও সিরিজ" : "Popular Movies & Series"}
         </h2>
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5">
+        <div className="grid grid-cols-2 gap-5 md:grid-cols-3 lg:grid-cols-4">
           {filtered.map((movie) => (
-            <article
+            <button
+              type="button"
               key={movie.title}
               onClick={() => setSelectedMovie(movie)}
-              className="cursor-pointer rounded-xl bg-white/5 border border-white/10 p-3 hover:border-red-500 transition"
+              className="rounded-xl border border-white/10 bg-white/5 p-3 text-left transition hover:border-red-500"
             >
-              <div className="aspect-[2/3] overflow-hidden rounded-lg mb-4 bg-slate-900">
+              <div className="mb-4 aspect-[2/3] overflow-hidden rounded-lg bg-slate-900">
                 <img
                   src={movie.image}
                   alt={movie.title}
                   loading="lazy"
-                  className="w-full h-full object-cover hover:scale-105 transition duration-300"
+                  className="h-full w-full object-cover transition duration-300 hover:scale-105"
                 />
               </div>
-              <h3 className="font-bold text-lg">{movie.title}</h3>
-              <p className="text-gray-400 text-sm mt-2">
+              <h3 className="text-lg font-bold">{movie.title}</h3>
+              <p className="mt-2 text-sm text-gray-400">
                 {movie.year} · {movie.type} · {movie.genre}
               </p>
-              <p className="text-yellow-400 text-sm mt-2">★ {movie.rating}</p>
-            </article>
+              <p className="mt-2 text-sm text-yellow-400">★ {movie.rating}</p>
+            </button>
           ))}
         </div>
         {filtered.length === 0 && (
-          <p className="text-center text-gray-400 py-10">
+          <p className="py-10 text-center text-gray-400">
             {bn ? "কিছু পাওয়া যায়নি।" : "No results found."}
           </p>
         )}
@@ -184,7 +251,7 @@ export default function Home() {
 
       {selectedMovie && (
         <div
-          className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4"
           onClick={() => setSelectedMovie(null)}
         >
           <section
@@ -192,7 +259,7 @@ export default function Home() {
             aria-modal="true"
             aria-label={`${selectedMovie.title} details`}
             onClick={(e) => e.stopPropagation()}
-            className="relative w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-2xl border border-white/10 bg-[#101522] shadow-2xl"
+            className="relative max-h-[92vh] w-full max-w-4xl overflow-y-auto rounded-2xl border border-white/10 bg-[#101522] shadow-2xl"
           >
             <div className="relative h-56 sm:h-80">
               <img
@@ -210,7 +277,7 @@ export default function Home() {
               </button>
             </div>
 
-            <div className="relative -mt-16 px-6 pb-7 sm:px-8">
+            <div className="relative -mt-16 px-6 pb-8 sm:px-8">
               <div className="flex flex-col gap-5 sm:flex-row">
                 <img
                   src={selectedMovie.image}
@@ -230,29 +297,114 @@ export default function Home() {
                 </div>
               </div>
 
+              <div className="mt-7 grid grid-cols-1 gap-4 rounded-xl border border-white/10 bg-white/5 p-4 sm:grid-cols-2">
+                <div>
+                  <p className="text-xs uppercase tracking-wider text-gray-500">
+                    {bn ? "পরিচালক" : "Director"}
+                  </p>
+                  <p className="mt-1 font-semibold">{selectedMovie.director}</p>
+                </div>
+                <div>
+                  <p className="text-xs uppercase tracking-wider text-gray-500">
+                    {bn ? "ভাষা" : "Language"}
+                  </p>
+                  <p className="mt-1 font-semibold">{selectedMovie.language}</p>
+                </div>
+                {selectedMovie.runtime && (
+                  <div>
+                    <p className="text-xs uppercase tracking-wider text-gray-500">
+                      {bn ? "সময়কাল" : "Runtime"}
+                    </p>
+                    <p className="mt-1 font-semibold">{selectedMovie.runtime}</p>
+                  </div>
+                )}
+                {selectedMovie.seasons && (
+                  <div>
+                    <p className="text-xs uppercase tracking-wider text-gray-500">
+                      {bn ? "সিজন" : "Seasons"}
+                    </p>
+                    <p className="mt-1 font-semibold">
+                      {selectedMovie.seasons.length}
+                    </p>
+                  </div>
+                )}
+              </div>
+
+              <div className="mt-7">
+                <h3 className="mb-3 text-xl font-bold">
+                  {bn ? "অভিনয়ে" : "Cast"}
+                </h3>
+                <div className="flex flex-wrap gap-2">
+                  {selectedMovie.cast.map((person) => (
+                    <span
+                      key={person}
+                      className="rounded-full border border-white/10 bg-white/5 px-3 py-2 text-sm text-gray-200"
+                    >
+                      {person}
+                    </span>
+                  ))}
+                </div>
+              </div>
+
+              {selectedMovie.seasons && (
+                <div className="mt-7">
+                  <h3 className="mb-3 text-xl font-bold">
+                    {bn ? "সিজন ও এপিসোড" : "Seasons & Episodes"}
+                  </h3>
+                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                    {selectedMovie.seasons.map((season) => (
+                      <div
+                        key={season.season}
+                        className="rounded-lg border border-white/10 bg-white/5 p-3"
+                      >
+                        <p className="font-semibold">
+                          {bn ? "সিজন" : "Season"} {season.season}
+                        </p>
+                        <p className="mt-1 text-sm text-gray-400">
+                          {season.episodes} {bn ? "টি এপিসোড" : "Episodes"}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               <div className="mt-7">
                 <h3 className="mb-3 text-xl font-bold">
                   {bn ? "কাহিনি" : "Story Overview"}
                 </h3>
-                <p className="leading-7 text-gray-300">
-                  {selectedMovie.story}
-                </p>
+                <p className="leading-7 text-gray-300">{selectedMovie.story}</p>
               </div>
 
-              <a
-                href={selectedMovie.trailer}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="mt-7 inline-flex rounded-full bg-red-600 px-7 py-3 font-bold transition hover:bg-red-700"
-              >
-                ▶ {bn ? "ট্রেলার দেখুন" : "Watch Trailer"}
-              </a>
+              <div className="mt-8">
+                <h3 className="mb-3 text-xl font-bold">
+                  {bn ? "অফিশিয়াল ট্রেলার" : "Official Trailer"}
+                </h3>
+                <div className="aspect-video overflow-hidden rounded-xl border border-white/10 bg-black">
+                  <iframe
+                    className="h-full w-full"
+                    src={`https://www.youtube-nocookie.com/embed/${selectedMovie.videoId}`}
+                    title={`${selectedMovie.title} trailer`}
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                    referrerPolicy="strict-origin-when-cross-origin"
+                    allowFullScreen
+                  />
+                </div>
+                <a
+                  href={`https://www.youtube.com/watch?v=${selectedMovie.videoId}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-4 inline-flex rounded-full bg-red-600 px-6 py-3 font-bold transition hover:bg-red-700"
+                >
+                  ▶ {bn ? "YouTube-এ দেখুন" : "Watch on YouTube"}
+                </a>
+              </div>
             </div>
           </section>
         </div>
       )}
 
-      <footer className="text-center text-gray-500 border-t border-white/10 p-7">
+      <footer className="border-t border-white/10 p-7 text-center text-gray-500">
         © 2026 CINEMORA. A World of Stories.
       </footer>
     </main>
