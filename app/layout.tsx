@@ -1,5 +1,5 @@
 
-import "./globals.css";
+import "./app/globals.css";
 
 export const metadata = {
   title: "CINEMORA – A World of Stories",
