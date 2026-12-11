@@ -4,14 +4,13 @@
 import { useState } from "react";
 
 const movies = [
-  { title: "Avengers: Endgame", year: 2019, type: "Movie", genre: "Action" },
-  { title: "Interstellar", year: 2014, type: "Movie", genre: "Sci-Fi" },
-  { title: "Stranger Things", year: 2016, type: "Series", genre: "Sci-Fi" },
-  { title: "Breaking Bad", year: 2008, type: "Series", genre: "Drama" },
-  { title: "Inception", year: 2010, type: "Movie", genre: "Thriller" },
-{ id:5,title:"The Last of Us",year:2023,genre:"Drama",rating:"8.7",type:"Series",image:"https://image.tmdb.org/t/p/w500/uDgy6hy.list.jpg",description:"A hardened survivor takes charge of a 14-year-old girl who may be humanity's last hope."},
+  { title: "Avengers: Endgame", year: 2019, type: "Movie", genre: "Action", image: "https://image.tmdb.org/t/p/w500/or06FN3Dka5tukK1e9sl16pB3iy.jpg" },
+  { title: "Interstellar", year: 2014, type: "Movie", genre: "Sci-Fi", image: "https://image.tmdb.org/t/p/w500/gEU2QniE6E77NI6lCU6MxlNBvIx.jpg" },
+  { title: "Stranger Things", year: 2016, type: "Series", genre: "Sci-Fi", image: "https://image.tmdb.org/t/p/w500/x2LSRK2Cm7MZhjluni1msVJ3wDF.jpg" },
+  { title: "Breaking Bad", year: 2008, type: "Series", genre: "Drama", image: "https://image.tmdb.org/t/p/w500/ztkUQFLlC19CCMYHW9o1zWhJRNq.jpg" },
+  { title: "Inception", year: 2010, type: "Movie", genre: "Thriller", image: "https://image.tmdb.org/t/p/w500/oYuLEt3zVCKq57qu2F8dT7NIa6f.jpg" },
+  { title: "The Witcher", year: 2019, type: "Series", genre: "Fantasy", image: "https://image.tmdb.org/t/p/w500/cZ0d3rtvXPVvuiX22sP79K3Hmjz.jpg" },
 ];
-
 export default function Home() {
   const [search, setSearch] = useState("");
   const [language, setLanguage] = useState("EN");
@@ -67,10 +66,15 @@ export default function Home() {
               key={movie.title}
               className="rounded-xl bg-white/5 border border-white/10 p-5 hover:border-red-500 transition"
             >
-              <div className="h-28 rounded-lg bg-gradient-to-br from-red-950 to-slate-800 flex items-center justify-center mb-4">
-                <span className="text-3xl">🎬</span>
-              </div>
-              <h3 className="font-bold text-lg">{movie.title}</h3>
+          
+  <div className="aspect-[2/3] overflow-hidden rounded-lg mb-4 bg-slate-900">
+  <img
+    src={movie.image}
+    alt={movie.title}
+    className="w-full h-full object-cover hover:scale-105 transition duration-300"
+  />
+</div>
+          <h3 className="font-bold text-lg">{movie.title}</h3>
               <p className="text-gray-400 text-sm mt-2">
                 {movie.year} · {movie.type} · {movie.genre}
               </p>
