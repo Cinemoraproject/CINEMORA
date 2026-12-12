@@ -1,35 +1,299 @@
 
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { createClient } from "../lib/supabase/client";
+
+type Content = {
+  id: string;
+  title: string;
+  slug: string;
+  content_type: string;
+  category: string | null;
+  release_year: number | null;
+  genre: string | null;
+  rating: number | null;
+  poster_url: string | null;
+  backdrop_url: string | null;
+  story: string | null;
+  trailer_url: string | null;
+  director: string | null;
+  cast_members: string[] | null;
+  runtime: string | null;
+  language: string | null;
+  status: string;
+  created_at: string;
+};
+
+const emptyForm = {
+  title: "",
+  type: "Movie",
+  category: "Movies",
+  year: "",
+  genre: "",
+  rating: "",
+  poster: "",
+  backdrop: "",
+  story: "",
+  trailer: "",
+  director: "",
+  cast: "",
+  runtime: "",
+  language: "English",
+};
+
+type FormData = typeof emptyForm;
+
+const categories = [
+  "Movies",
+  "Series",
+  "Anime",
+  "Drama",
+  "TV Shows",
+  "Documentary",
+];
 
 export default function AdminDashboard() {
   const [activeTab, setActiveTab] = useState("Dashboard");
+  const [contents, setContents] = useState<Content[]>([]);
+  const [form, setForm] = useState<FormData>(emptyForm);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState("");
+  const [search, setSearch] = useState("");
 
-  const menu = ["Dashboard", "Add Content", "Movies", "Series", "Users", "Settings"];
+  const supabase = createClient();
+
+  async function loadContents() {
+    setLoading(true);
+
+    const { data, error } = await supabase
+      .from("contents")
+      .select("*")
+      .order("created_at", { ascending: false });
+
+    if (error) {
+      setMessage(error.message);
+    } else {
+      setContents((data || []) as Content[]);
+    }
+
+    setLoading(false);
+  }
+
+  useEffect(() => {
+    loadContents();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  function updateField(
+    field: keyof FormData,
+    value: string
+  ) {
+    setForm((previous) => ({
+      ...previous,
+      [field]: value,
+    }));
+  }
+
+  function makeSlug(title: string) {
+    return (
+      title
+        .toLowerCase()
+        .trim()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-|-$/g, "") +
+      "-" +
+      Date.now()
+    );
+  }
+
+  async function saveContent(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setSaving(true);
+    setMessage("");
+
+    const payload = {
+      title: form.title.trim(),
+      slug: editingId
+        ? contents.find((item) => item.id === editingId)?.slug ||
+          makeSlug(form.title)
+        : makeSlug(form.title),
+      content_type: form.type,
+      category: form.category,
+      release_year: form.year ? Number(form.year) : null,
+      genre: form.genre || null,
+      rating: form.rating ? Number(form.rating) : null,
+      poster_url: form.poster || null,
+      backdrop_url: form.backdrop || null,
+      story: form.story || null,
+      trailer_url: form.trailer || null,
+      director: form.director || null,
+      cast_members: form.cast
+        .split(",")
+        .map((person) => person.trim())
+        .filter(Boolean),
+      runtime: form.runtime || null,
+      language: form.language || "English",
+      updated_at: new Date().toISOString(),
+    };
+
+    const result = editingId
+      ? await supabase
+          .from("contents")
+          .update(payload)
+          .eq("id", editingId)
+      : await supabase
+          .from("contents")
+          .insert({
+            ...payload,
+            status: "pending",
+          });
+
+    if (result.error) {
+      setMessage("Error: " + result.error.message);
+    } else {
+      setMessage(
+        editingId
+          ? "Content updated successfully!"
+          : "Content saved! Waiting for approval."
+      );
+
+      setForm(emptyForm);
+      setEditingId(null);
+      setActiveTab("Movies");
+      await loadContents();
+    }
+
+    setSaving(false);
+  }
+
+  function editContent(item: Content) {
+    setForm({
+      title: item.title || "",
+      type: item.content_type || "Movie",
+      category: item.category || "Movies",
+      year: item.release_year?.toString() || "",
+      genre: item.genre || "",
+      rating: item.rating?.toString() || "",
+      poster: item.poster_url || "",
+      backdrop: item.backdrop_url || "",
+      story: item.story || "",
+      trailer: item.trailer_url || "",
+      director: item.director || "",
+      cast: item.cast_members?.join(", ") || "",
+      runtime: item.runtime || "",
+      language: item.language || "English",
+    });
+
+    setEditingId(item.id);
+    setActiveTab("Add Content");
+    setMessage("");
+  }
+
+  async function changeStatus(id: string, status: string) {
+    const { error } = await supabase
+      .from("contents")
+      .update({
+        status,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", id);
+
+    if (error) {
+      setMessage(error.message);
+    } else {
+      setMessage("Content status updated.");
+      await loadContents();
+    }
+  }
+
+  async function deleteContent(id: string) {
+    if (!window.confirm("Are you sure you want to delete this content?")) {
+      return;
+    }
+
+    const { error } = await supabase
+      .from("contents")
+      .delete()
+      .eq("id", id);
+
+    if (error) {
+      setMessage(error.message);
+    } else {
+      setMessage("Content deleted successfully.");
+      await loadContents();
+    }
+  }
+
+  const pending = contents.filter((item) => item.status === "pending");
+  const published = contents.filter((item) => item.status === "published");
+  const movies = contents.filter((item) => item.content_type === "Movie");
+  const series = contents.filter((item) => item.content_type === "Series");
+
+  const visibleContents = contents.filter((item) => {
+    const matchesSearch = item.title
+      .toLowerCase()
+      .includes(search.toLowerCase());
+
+    if (activeTab === "Movies") {
+      return matchesSearch && item.content_type === "Movie";
+    }
+
+    if (activeTab === "Series") {
+      return matchesSearch && item.content_type === "Series";
+    }
+
+    if (activeTab === "Pending Approval") {
+      return matchesSearch && item.status === "pending";
+    }
+
+    return matchesSearch;
+  });
+
+  const menu = [
+    "Dashboard",
+    "Add Content",
+    "Movies",
+    "Series",
+    "Pending Approval",
+  ];
 
   return (
     <main className="min-h-screen bg-[#080b14] text-white">
-      <header className="flex items-center justify-between border-b border-white/10 px-6 py-5">
-        <h1 className="text-2xl font-black tracking-widest text-red-500">
+      <header className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 px-5 py-5">
+        <h1 className="text-xl font-black tracking-widest text-red-500">
           CINEMORA <span className="text-white">ADMIN</span>
         </h1>
-        <a href="/" className="rounded-lg bg-white/10 px-4 py-2 hover:bg-red-600">
+
+        <a
+          href="/"
+          className="rounded-lg bg-white/10 px-4 py-2 hover:bg-red-600"
+        >
           View Website
         </a>
       </header>
 
-      <div className="mx-auto grid max-w-7xl gap-6 p-6 md:grid-cols-[220px_1fr]">
-        <aside className="rounded-2xl border border-white/10 bg-white/5 p-4">
-          <h2 className="mb-5 text-sm font-bold uppercase tracking-widest text-gray-500">
+      <div className="mx-auto grid max-w-7xl gap-6 p-5 md:grid-cols-[220px_1fr]">
+        <aside className="h-fit rounded-2xl border border-white/10 bg-white/5 p-4">
+          <h2 className="mb-5 text-xs font-bold uppercase tracking-widest text-gray-500">
             Management
           </h2>
+
           <nav className="space-y-2">
             {menu.map((item) => (
               <button
                 key={item}
-                onClick={() => setActiveTab(item)}
-                className={`w-full rounded-lg px-4 py-3 text-left transition ${
+                onClick={() => {
+                  setActiveTab(item);
+                  setMessage("");
+                  if (item === "Add Content") {
+                    setForm(emptyForm);
+                    setEditingId(null);
+                  }
+                }}
+                className={`w-full rounded-lg px-4 py-3 text-left text-sm transition ${
                   activeTab === item
                     ? "bg-red-600 font-bold"
                     : "text-gray-300 hover:bg-white/10"
@@ -45,98 +309,347 @@ export default function AdminDashboard() {
           <p className="mb-2 text-sm font-semibold text-red-400">
             CINEMORA CONTROL CENTER
           </p>
-          <h2 className="mb-6 text-3xl font-black">{activeTab}</h2>
+
+          <h2 className="mb-6 text-3xl font-black">
+            {activeTab}
+          </h2>
+
+          {message && (
+            <div className="mb-5 rounded-lg border border-white/10 bg-white/10 p-4 text-sm">
+              {message}
+            </div>
+          )}
 
           {activeTab === "Dashboard" && (
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {["Movies", "Series", "Pending Approval"].map((item) => (
-                <div key={item} className="rounded-2xl border border-white/10 bg-white/5 p-6">
-                  <p className="text-gray-400">{item}</p>
-                  <p className="mt-3 text-3xl font-black">0</p>
+              {[
+                ["Total Content", contents.length],
+                ["Movies", movies.length],
+                ["Series", series.length],
+                ["Pending Approval", pending.length],
+                ["Published", published.length],
+              ].map(([label, value]) => (
+                <div
+                  key={label}
+                  className="rounded-2xl border border-white/10 bg-white/5 p-6"
+                >
+                  <p className="text-gray-400">{label}</p>
+                  <p className="mt-3 text-3xl font-black">{value}</p>
                 </div>
               ))}
+
+              <button
+                onClick={() => {
+                  setForm(emptyForm);
+                  setEditingId(null);
+                  setActiveTab("Add Content");
+                }}
+                className="rounded-2xl bg-red-600 p-6 text-left font-bold transition hover:bg-red-700"
+              >
+                + Add New Content
+              </button>
             </div>
           )}
 
-          {activeTab === "Add Content" && <AddContent />}
+          {activeTab === "Add Content" && (
+            <form
+              onSubmit={saveContent}
+              className="space-y-5 rounded-2xl border border-white/10 bg-white/5 p-5 sm:p-7"
+            >
+              <h3 className="text-xl font-bold">
+                {editingId ? "Edit Content" : "Add New Content"}
+              </h3>
 
-          {activeTab !== "Dashboard" && activeTab !== "Add Content" && (
-            <div className="rounded-2xl border border-white/10 bg-white/5 p-6">
-              <p className="text-gray-300">
-                {activeTab} management will be connected to Supabase in the next step.
-              </p>
+              <div>
+                <label className="mb-2 block text-sm text-gray-300">
+                  Content Title *
+                </label>
+                <input
+                  required
+                  value={form.title}
+                  onChange={(e) => updateField("title", e.target.value)}
+                  placeholder="Enter title"
+                  className="w-full rounded-lg border border-white/10 bg-black/30 p-3 outline-none focus:border-red-500"
+                />
+              </div>
+
+              <div className="grid gap-5 sm:grid-cols-2">
+                <div>
+                  <label className="mb-2 block text-sm text-gray-300">
+                    Type
+                  </label>
+                  <select
+                    value={form.type}
+                    onChange={(e) => updateField("type", e.target.value)}
+                    className="w-full rounded-lg border border-white/10 bg-[#101522] p-3"
+                  >
+                    <option value="Movie">Movie</option>
+                    <option value="Series">Series</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="mb-2 block text-sm text-gray-300">
+                    Category
+                  </label>
+                  <select
+                    value={form.category}
+                    onChange={(e) => updateField("category", e.target.value)}
+                    className="w-full rounded-lg border border-white/10 bg-[#101522] p-3"
+                  >
+                    {categories.map((category) => (
+                      <option key={category}>{category}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid gap-5 sm:grid-cols-2">
+                <div>
+                  <label className="mb-2 block text-sm text-gray-300">
+                    Release Year
+                  </label>
+                  <input
+                    type="number"
+                    min="1888"
+                    max="2100"
+                    value={form.year}
+                    onChange={(e) => updateField("year", e.target.value)}
+                    placeholder="2026"
+                    className="w-full rounded-lg border border-white/10 bg-black/30 p-3"
+                  />
+                </div>
+
+                <div>
+                  <label className="mb-2 block text-sm text-gray-300">
+                    Genre
+                  </label>
+                  <input
+                    value={form.genre}
+                    onChange={(e) => updateField("genre", e.target.value)}
+                    placeholder="Action, Adventure"
+                    className="w-full rounded-lg border border-white/10 bg-black/30 p-3"
+                  />
+                </div>
+              </div>
+
+              <div className="grid gap-5 sm:grid-cols-2">
+                <div>
+                  <label className="mb-2 block text-sm text-gray-300">
+                    Rating (out of 10)
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    max="10"
+                    step="0.1"
+                    value={form.rating}
+                    onChange={(e) => updateField("rating", e.target.value)}
+                    placeholder="8.5"
+                    className="w-full rounded-lg border border-white/10 bg-black/30 p-3"
+                  />
+                </div>
+
+                <div>
+                  <label className="mb-2 block text-sm text-gray-300">
+                    Runtime
+                  </label>
+                  <input
+                    value={form.runtime}
+                    onChange={(e) => updateField("runtime", e.target.value)}
+                    placeholder="2h 15m"
+                    className="w-full rounded-lg border border-white/10 bg-black/30 p-3"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="mb-2 block text-sm text-gray-300">
+                  Poster Image URL
+                </label>
+                <input
+                  type="url"
+                  value={form.poster}
+                  onChange={(e) => updateField("poster", e.target.value)}
+                  placeholder="https://..."
+                  className="w-full rounded-lg border border-white/10 bg-black/30 p-3"
+                />
+              </div>
+
+              <div>
+                <label className="mb-2 block text-sm text-gray-300">
+                  Backdrop Image URL
+                </label>
+                <input
+                  type="url"
+                  value={form.backdrop}
+                  onChange={(e) => updateField("backdrop", e.target.value)}
+                  placeholder="https://..."
+                  className="w-full rounded-lg border border-white/10 bg-black/30 p-3"
+                />
+              </div>
+
+              <div>
+                <label className="mb-2 block text-sm text-gray-300">
+                  Director
+                </label>
+                <input
+                  value={form.director}
+                  onChange={(e) => updateField("director", e.target.value)}
+                  placeholder="Director name"
+                  className="w-full rounded-lg border border-white/10 bg-black/30 p-3"
+                />
+              </div>
+
+              <div>
+                <label className="mb-2 block text-sm text-gray-300">
+                  Cast Members (comma separated)
+                </label>
+                <input
+                  value={form.cast}
+                  onChange={(e) => updateField("cast", e.target.value)}
+                  placeholder="Actor 1, Actor 2, Actor 3"
+                  className="w-full rounded-lg border border-white/10 bg-black/30 p-3"
+                />
+              </div>
+
+              <div>
+                <label className="mb-2 block text-sm text-gray-300">
+                  Language
+                </label>
+                <input
+                  value={form.language}
+                  onChange={(e) => updateField("language", e.target.value)}
+                  placeholder="English"
+                  className="w-full rounded-lg border border-white/10 bg-black/30 p-3"
+                />
+              </div>
+
+              <div>
+                <label className="mb-2 block text-sm text-gray-300">
+                  Trailer URL
+                </label>
+                <input
+                  type="url"
+                  value={form.trailer}
+                  onChange={(e) => updateField("trailer", e.target.value)}
+                  placeholder="https://www.youtube.com/watch?v=..."
+                  className="w-full rounded-lg border border-white/10 bg-black/30 p-3"
+                />
+              </div>
+
+              <div>
+                <label className="mb-2 block text-sm text-gray-300">
+                  Story / Description
+                </label>
+                <textarea
+                  rows={5}
+                  value={form.story}
+                  onChange={(e) => updateField("story", e.target.value)}
+                  placeholder="Write the story..."
+                  className="w-full rounded-lg border border-white/10 bg-black/30 p-3"
+                />
+              </div>
+
+              <button
+                type="submit"
+                disabled={saving}
+                className="w-full rounded-lg bg-red-600 py-3 font-bold transition hover:bg-red-700 disabled:opacity-50"
+              >
+                {saving
+                  ? "Saving..."
+                  : editingId
+                    ? "Update Content"
+                    : "Save Content"}
+              </button>
+            </form>
+          )}
+
+          {["Movies", "Series", "Pending Approval"].includes(activeTab) && (
+            <div>
+              <input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search content..."
+                className="mb-5 w-full rounded-lg border border-white/10 bg-white/5 p-3 outline-none focus:border-red-500"
+              />
+
+              {loading ? (
+                <p className="py-10 text-center text-gray-400">
+                  Loading content...
+                </p>
+              ) : visibleContents.length === 0 ? (
+                <p className="py-10 text-center text-gray-400">
+                  No content found.
+                </p>
+              ) : (
+                <div className="space-y-4">
+                  {visibleContents.map((item) => (
+                    <div
+                      key={item.id}
+                      className="flex flex-col gap-4 rounded-xl border border-white/10 bg-white/5 p-4 sm:flex-row sm:items-center"
+                    >
+                      {item.poster_url && (
+                        <img
+                          src={item.poster_url}
+                          alt={item.title}
+                          className="h-28 w-20 rounded-lg object-cover"
+                        />
+                      )}
+
+                      <div className="min-w-0 flex-1">
+                        <h3 className="font-bold">{item.title}</h3>
+                        <p className="mt-1 text-sm text-gray-400">
+                          {item.release_year || "N/A"} · {item.content_type} ·{" "}
+                          {item.category || "Uncategorized"}
+                        </p>
+                        <p className="mt-2 text-xs text-yellow-400">
+                          Status: {item.status}
+                        </p>
+                      </div>
+
+                      <div className="flex flex-wrap gap-2">
+                        {item.status !== "published" && (
+                          <button
+                            onClick={() => changeStatus(item.id, "published")}
+                            className="rounded-lg bg-green-700 px-3 py-2 text-sm font-semibold hover:bg-green-600"
+                          >
+                            Publish
+                          </button>
+                        )}
+
+                        {item.status === "published" && (
+                          <button
+                            onClick={() => changeStatus(item.id, "pending")}
+                            className="rounded-lg bg-yellow-700 px-3 py-2 text-sm font-semibold hover:bg-yellow-600"
+                          >
+                            Unpublish
+                          </button>
+                        )}
+
+                        <button
+                          onClick={() => editContent(item)}
+                          className="rounded-lg bg-blue-700 px-3 py-2 text-sm font-semibold hover:bg-blue-600"
+                        >
+                          Edit
+                        </button>
+
+                        <button
+                          onClick={() => deleteContent(item.id)}
+                          className="rounded-lg bg-red-700 px-3 py-2 text-sm font-semibold hover:bg-red-600"
+                        >
+                          Delete
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           )}
+
         </section>
       </div>
     </main>
-  );
-}
-
-function AddContent() {
-  const [title, setTitle] = useState("");
-  const [type, setType] = useState("movie");
-  const [category, setCategory] = useState("Movies");
-  const [year, setYear] = useState("");
-  const [poster, setPoster] = useState("");
-  const [description, setDescription] = useState("");
-
-  return (
-    <form
-      onSubmit={(e) => {
-        e.preventDefault();
-        alert("Dashboard form ready. Supabase connection is the next step.");
-      }}
-      className="max-w-2xl space-y-5 rounded-2xl border border-white/10 bg-white/5 p-6"
-    >
-      <div>
-        <label className="mb-2 block text-sm text-gray-300">Content Title</label>
-        <input required value={title} onChange={(e) => setTitle(e.target.value)}
-          className="w-full rounded-lg border border-white/10 bg-black/30 p-3 outline-none focus:border-red-500" />
-      </div>
-
-      <div className="grid gap-5 sm:grid-cols-2">
-        <div>
-          <label className="mb-2 block text-sm text-gray-300">Type</label>
-          <select value={type} onChange={(e) => setType(e.target.value)}
-            className="w-full rounded-lg border border-white/10 bg-[#101522] p-3">
-            <option value="movie">Movie</option>
-            <option value="series">Series</option>
-          </select>
-        </div>
-
-        <div>
-          <label className="mb-2 block text-sm text-gray-300">Category</label>
-          <select value={category} onChange={(e) => setCategory(e.target.value)}
-            className="w-full rounded-lg border border-white/10 bg-[#101522] p-3">
-            {["Movies", "Series", "Anime", "Drama", "TV Shows", "Documentary"].map((item) => (
-              <option key={item}>{item}</option>
-            ))}
-          </select>
-        </div>
-      </div>
-
-      <div>
-        <label className="mb-2 block text-sm text-gray-300">Release Year</label>
-        <input type="number" value={year} onChange={(e) => setYear(e.target.value)}
-          className="w-full rounded-lg border border-white/10 bg-black/30 p-3 outline-none focus:border-red-500" />
-      </div>
-
-      <div>
-        <label className="mb-2 block text-sm text-gray-300">Poster Image URL</label>
-        <input type="url" value={poster} onChange={(e) => setPoster(e.target.value)}
-          className="w-full rounded-lg border border-white/10 bg-black/30 p-3 outline-none focus:border-red-500" />
-      </div>
-
-      <div>
-        <label className="mb-2 block text-sm text-gray-300">Story / Description</label>
-        <textarea rows={4} value={description} onChange={(e) => setDescription(e.target.value)}
-          className="w-full rounded-lg border border-white/10 bg-black/30 p-3 outline-none focus:border-red-500" />
-      </div>
-
-      <button type="submit" className="w-full rounded-lg bg-red-600 py-3 font-bold transition hover:bg-red-700">
-        Save Content
-      </button>
-    </form>
   );
 }
