@@ -1,7 +1,6 @@
 "use client";
-
-import { useState } from "react";
-
+import { useState, useEffect } from "react";
+import { createClient } from "@/lib/supabase/client";
 type Season = {
   season: number;
   episodes: number;
