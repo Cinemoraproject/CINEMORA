@@ -41,125 +41,6 @@ const categories: Category[] = [
   "Documentary",
 ];
 
-const movies: Movie[] = [
-  {
-    title: "Avengers: Endgame",
-    year: 2019,
-    type: "Movie",
-    category: "Movies",
-    genre: "Action, Adventure, Sci-Fi",
-    rating: "8.4",
-    image: "https://image.tmdb.org/t/p/w500/or06FN3Dka5tukK1e9sl16pB3iy.jpg",
-    backdrop: "https://image.tmdb.org/t/p/original/or06FN3Dka5tukK1e9sl16pB3iy.jpg",
-    story:
-      "After the devastating events of Infinity War, the Avengers assemble once more to reverse Thanos' actions and restore balance to the universe.",
-    videoId: "hA6hldpSTF8",
-    director: "Anthony Russo, Joe Russo",
-    cast: ["Robert Downey Jr.", "Chris Evans", "Mark Ruffalo", "Chris Hemsworth", "Scarlett Johansson"],
-    runtime: "3h 1m",
-    language: "English",
-  },
-  {
-    title: "Interstellar",
-    year: 2014,
-    type: "Movie",
-    category: "Movies",
-    genre: "Adventure, Drama, Sci-Fi",
-    rating: "8.7",
-    image: "https://image.tmdb.org/t/p/w500/gEU2QniE6E77NI6lCU6MxlNBvIx.jpg",
-    backdrop: "https://image.tmdb.org/t/p/original/xJHokMbljvjADYdit5fK5VQsXEG.jpg",
-    story:
-      "A team of explorers travels beyond this galaxy to discover whether mankind has a future among the stars.",
-    videoId: "zSWdZVtXT7E",
-    director: "Christopher Nolan",
-    cast: ["Matthew McConaughey", "Anne Hathaway", "Jessica Chastain", "Michael Caine"],
-    runtime: "2h 49m",
-    language: "English",
-  },
-  {
-    title: "Stranger Things",
-    year: 2016,
-    type: "Series",
-    category: "Series",
-    genre: "Drama, Fantasy, Sci-Fi",
-    rating: "8.6",
-    image: "https://image.tmdb.org/t/p/w500/x2LSRK2Cm7MZhjluni1msVJ3wDF.jpg",
-    backdrop: "https://image.tmdb.org/t/p/original/56v2KjBlU4XaOv9rVYEQypROD7P.jpg",
-    story:
-      "When a young boy disappears, a small town uncovers a mystery involving secret experiments and supernatural forces.",
-    videoId: "yXnk3bIE1sk",
-    director: "The Duffer Brothers",
-    cast: ["Millie Bobby Brown", "Finn Wolfhard", "Winona Ryder", "David Harbour"],
-    language: "English",
-    seasons: [
-      { season: 1, episodes: 8 },
-      { season: 2, episodes: 9 },
-      { season: 3, episodes: 8 },
-      { season: 4, episodes: 9 },
-    ],
-  },
-  {
-    title: "Breaking Bad",
-    year: 2008,
-    type: "Series",
-    category: "Series",
-    genre: "Crime, Drama, Thriller",
-    rating: "9.5",
-    image: "https://image.tmdb.org/t/p/w500/ztkUQFLlC19CCMYHW9o1zWhJRNq.jpg",
-    backdrop: "https://image.tmdb.org/t/p/original/tsRy63Mu5cu8etL1X7ZLyf7UP1M.jpg",
-    story:
-      "A chemistry teacher diagnosed with cancer turns to manufacturing illegal drugs to secure his family's future.",
-    videoId: "HhesaQXLuRY",
-    director: "Vince Gilligan",
-    cast: ["Bryan Cranston", "Aaron Paul", "Anna Gunn", "Dean Norris"],
-    language: "English",
-    seasons: [
-      { season: 1, episodes: 7 },
-      { season: 2, episodes: 13 },
-      { season: 3, episodes: 13 },
-      { season: 4, episodes: 13 },
-      { season: 5, episodes: 16 },
-    ],
-  },
-  {
-    title: "Inception",
-    year: 2010,
-    type: "Movie",
-    category: "Movies",
-    genre: "Action, Sci-Fi, Thriller",
-    rating: "8.8",
-    image: "https://image.tmdb.org/t/p/w500/oYuLEt3zVCKq57qu2F8dT7NIa6f.jpg",
-    backdrop: "https://image.tmdb.org/t/p/original/s3TBrRGB1iav7gFOCNx3H31MoES.jpg",
-    story:
-      "A skilled thief who steals secrets through dreams is given a seemingly impossible task: planting an idea in someone's mind.",
-    videoId: "YoHD9XEInc0",
-    director: "Christopher Nolan",
-    cast: ["Leonardo DiCaprio", "Joseph Gordon-Levitt", "Elliot Page", "Tom Hardy"],
-    runtime: "2h 28m",
-    language: "English",
-  },
-  {
-    title: "The Witcher",
-    year: 2019,
-    type: "Series",
-    category: "Series",
-    genre: "Action, Adventure, Fantasy",
-    rating: "7.9",
-    image: "https://image.tmdb.org/t/p/w500/cZ0d3rtvXPVvuiX22sP79K3Hmjz.jpg",
-    backdrop: "https://image.tmdb.org/t/p/original/jBJWaqoSCiARWtfV0GlqHrcdidd.jpg",
-    story:
-      "Geralt of Rivia, a mutated monster hunter, struggles to find his place in a world where people often prove more wicked than beasts.",
-    videoId: "ndl1W4ltcmg",
-    director: "Lauren Schmidt Hissrich",
-    cast: ["Henry Cavill", "Anya Chalotra", "Freya Allan", "Joey Batey"],
-    language: "English",
-    seasons: [
-      { season: 1, episodes: 8 },
-      { season: 2, episodes: 8 },
-      { season: 3, episodes: 8 },
-    ],
-  },
-];
 
 const categoryLabels: Record<Category, { en: string; bn: string }> = {
   Movies: { en: "Movies", bn: "মুভি" },
@@ -171,6 +52,54 @@ const categoryLabels: Record<Category, { en: string; bn: string }> = {
 };
 
 export default function Home() {
+    const [movies, setMovies] = useState<Movie[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchMovies = async () => {
+      const supabase = createClient();
+
+      const { data, error } = await supabase
+        .from("contents")
+        .select("*")
+        .eq("status", "published")
+        .order("created_at", { ascending: false });
+
+      if (error) {
+        console.error("Supabase error:", error);
+        setLoading(false);
+        return;
+      }
+
+      if (data) {
+        const formattedMovies: Movie[] = data.map((item) => ({
+          title: item.title || "Untitled",
+          year: item.release_year || 2026,
+          type: item.content_type === "Movie" ? "Movie" : "Series",
+          category: categories.includes(item.category as Category)
+            ? (item.category as Category)
+            : "Movies",
+          genre: item.genre || "Unknown",
+          rating: String(item.rating ?? "N/A"),
+          image: item.poster_url || "",
+          backdrop: item.backdrop_url || item.poster_url || "",
+          story: item.story || "",
+          videoId: "",
+          director: item.director || "Unknown",
+          cast: item.cast_members || [],
+          runtime: item.runtime || undefined,
+          language: item.language || "English",
+          seasons: [],
+        }));
+
+        setMovies(formattedMovies);
+      }
+
+      setLoading(false);
+    };
+
+    fetchMovies();
+  }, []);
   const [search, setSearch] = useState("");
   const [language, setLanguage] = useState<"EN" | "বাংলা">("EN");
   const [selectedMovie, setSelectedMovie] = useState<Movie | null>(null);
