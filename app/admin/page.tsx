@@ -1,6 +1,8 @@
 
 "use client";
 
+import SeriesManager from "./SeriesManager";
+
 import { useEffect, useState } from "react";
 import { createClient } from "../lib/supabase/client";
 
@@ -252,13 +254,16 @@ export default function AdminDashboard() {
     return matchesSearch;
   });
 
-  const menu = [
-    "Dashboard",
-    "Add Content",
-    "Movies",
-    "Series",
-    "Pending Approval",
-  ];
+  
+const menu = [
+  "Dashboard",
+  "Add Content",
+  "Movies",
+  "Series",
+  "Series Manager",
+  "Pending Approval",
+];
+  
 
   return (
     <main className="min-h-screen bg-[#080b14] text-white">
@@ -319,6 +324,16 @@ export default function AdminDashboard() {
               {message}
             </div>
           )}
+          
+{activeTab === "Series Manager" && (
+  <SeriesManager
+    series={series.map((item) => ({
+      id: item.id,
+      title: item.title,
+    }))}
+  />
+)}
+          
 
           {activeTab === "Dashboard" && (
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
