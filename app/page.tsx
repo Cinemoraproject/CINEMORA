@@ -1,9 +1,26 @@
+
 "use client";
-import { useState, useEffect } from "react";
+
+import { useEffect, useState } from "react";
 import { createClient } from "./lib/supabase/client";
+
 type Season = {
-  season: number;
-  episodes: number;
+  id: string;
+  season_number: number;
+  title: string | null;
+  release_year: number | null;
+};
+
+type Episode = {
+  id: string;
+  season_id: string;
+  episode_number: number;
+  title: string;
+  description: string | null;
+  thumbnail_url: string | null;
+  trailer_url: string | null;
+  runtime: string | null;
+  release_date: string | null;
 };
 
 type Category =
@@ -15,6 +32,7 @@ type Category =
   | "Documentary";
 
 type Movie = {
+  id: string;
   title: string;
   year: number;
   type: "Movie" | "Series";
@@ -41,7 +59,6 @@ const categories: Category[] = [
   "Documentary",
 ];
 
-
 const categoryLabels: Record<Category, { en: string; bn: string }> = {
   Movies: { en: "Movies", bn: "মুভি" },
   Series: { en: "Series", bn: "সিরিজ" },
@@ -52,8 +69,19 @@ const categoryLabels: Record<Category, { en: string; bn: string }> = {
 };
 
 export default function Home() {
-    const [movies, setMovies] = useState<Movie[]>([]);
+  const [movies, setMovies] = useState<Movie[]>([]);
   const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState("");
+  const [language, setLanguage] = useState<"EN" | "বাংলা">("EN");
+  const [selectedMovie, setSelectedMovie] = useState<Movie | null>(null);
+  const [activeCategory, setActiveCategory] = useState<Category | "All">("All");
+
+  const [episodes, setEpisodes] = useState<Record<string, Episode[]>>({});
+  const [selectedSeason, setSelectedSeason] = useState<string | null>(null);
+  const [loadingSeasons, setLoadingSeasons] = useState(false);
+  const [loadingEpisodes, setLoadingEpisodes] = useState(false);
+
+  const bn = language === "বাংলা";
 
   useEffect(() => {
     const fetchMovies = async () => {
@@ -73,6 +101,7 @@ export default function Home() {
 
       if (data) {
         const formattedMovies: Movie[] = data.map((item) => ({
+          id: item.id,
           title: item.title || "Untitled",
           year: item.release_year || 2026,
           type: item.content_type === "Movie" ? "Movie" : "Series",
@@ -100,18 +129,100 @@ export default function Home() {
 
     fetchMovies();
   }, []);
-  const [search, setSearch] = useState("");
-  const [language, setLanguage] = useState<"EN" | "বাংলা">("EN");
-  const [selectedMovie, setSelectedMovie] = useState<Movie | null>(null);
-  const [activeCategory, setActiveCategory] = useState<Category | "All">("All");
 
-  const bn = language === "বাংলা";
+  useEffect(() => {
+    if (!selectedMovie || selectedMovie.type !== "Series") return;
+
+    let cancelled = false;
+
+    const fetchSeasons = async () => {
+      setLoadingSeasons(true);
+      setSelectedSeason(null);
+
+      const supabase = createClient();
+
+      const { data, error } = await supabase
+        .from("series_seasons")
+        .select("id, season_number, title, release_year")
+        .eq("content_id", selectedMovie.id)
+        .eq("status", "published")
+        .order("season_number");
+
+      if (cancelled) return;
+
+      if (error) {
+        console.error("Season error:", error);
+      } else {
+        setSelectedMovie((current) =>
+          current?.id === selectedMovie.id
+            ? { ...current, seasons: data || [] }
+            : current
+        );
+      }
+
+      setLoadingSeasons(false);
+    };
+
+    fetchSeasons();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedMovie?.id]);
+
+  useEffect(() => {
+    if (!selectedSeason) return;
+
+    let cancelled = false;
+
+    const fetchEpisodes = async () => {
+      setLoadingEpisodes(true);
+
+      const supabase = createClient();
+
+      const { data, error } = await supabase
+        .from("series_episodes")
+        .select("*")
+        .eq("season_id", selectedSeason)
+        .eq("status", "published")
+        .order("episode_number");
+
+      if (cancelled) return;
+
+      if (error) {
+        console.error("Episode error:", error);
+      } else {
+        setEpisodes((current) => ({
+          ...current,
+          [selectedSeason]: data || [],
+        }));
+      }
+
+      setLoadingEpisodes(false);
+    };
+
+    fetchEpisodes();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedSeason]);
+
   const filtered = movies.filter((movie) => {
-    const matchesSearch = movie.title.toLowerCase().includes(search.toLowerCase());
+    const matchesSearch = movie.title
+      .toLowerCase()
+      .includes(search.toLowerCase());
+
     const matchesCategory =
       activeCategory === "All" || movie.category === activeCategory;
+
     return matchesSearch && matchesCategory;
   });
+
+  const closeDetails = () => {
+    setSelectedMovie(null);
+    setSelectedSeason(null);
+  };
 
   return (
     <main className="min-h-screen bg-[#080b14] text-white">
@@ -119,6 +230,7 @@ export default function Home() {
         <h1 className="text-2xl font-black tracking-widest text-red-500">
           CINEMORA
         </h1>
+
         <button
           onClick={() => setLanguage(bn ? "EN" : "বাংলা")}
           className="rounded-full border border-white/30 px-4 py-2 transition hover:border-red-500"
@@ -133,20 +245,25 @@ export default function Home() {
           alt="Avengers Endgame"
           className="absolute inset-0 h-full w-full object-cover object-center"
         />
+
         <div className="absolute inset-0 bg-gradient-to-r from-[#080b14] via-[#080b14]/80 to-transparent" />
         <div className="absolute inset-0 bg-black/20" />
+
         <div className="relative z-10 max-w-3xl">
           <p className="mb-5 font-bold tracking-[0.3em] text-red-400">
             CINEMORA ORIGINAL COLLECTION
           </p>
+
           <h2 className="mb-5 text-4xl font-black md:text-6xl">
             {bn ? "তোমার সিনেমার নতুন জগৎ" : "Discover Your Next Story"}
           </h2>
+
           <p className="mb-8 text-lg text-gray-300">
             {bn
               ? "বিশ্বের সেরা মুভি ও সিরিজ খুঁজে নাও এক জায়গায়।"
               : "Explore the world of movies and series, all in one place."}
           </p>
+
           <button
             onClick={() =>
               document.getElementById("movies")?.scrollIntoView({
@@ -164,11 +281,13 @@ export default function Home() {
         <h2 className="mb-4 text-3xl font-bold">
           {bn ? "তোমার পছন্দের কনটেন্ট খুঁজুন" : "Find Your Favorite"}
         </h2>
+
         <p className="mb-7 text-gray-400">
           {bn
             ? "নাম লিখে সার্চ করো অথবা ক্যাটাগরি বেছে নাও।"
             : "Search by title or choose a category."}
         </p>
+
         <input
           value={search}
           onChange={(e) => setSearch(e.target.value)}
@@ -190,6 +309,7 @@ export default function Home() {
           >
             {bn ? "সবকিছু" : "All"}
           </button>
+
           {categories.map((category) => (
             <button
               type="button"
@@ -201,7 +321,9 @@ export default function Home() {
                   : "border-white/15 bg-white/5 text-gray-300 hover:border-red-500"
               }`}
             >
-              {bn ? categoryLabels[category].bn : categoryLabels[category].en}
+              {bn
+                ? categoryLabels[category].bn
+                : categoryLabels[category].en}
             </button>
           ))}
         </div>
@@ -216,60 +338,77 @@ export default function Home() {
                 ? categoryLabels[activeCategory].bn
                 : categoryLabels[activeCategory].en}
           </h2>
+
           <p className="text-sm text-gray-400">
             {filtered.length} {bn ? "টি পাওয়া গেছে" : "titles"}
           </p>
         </div>
 
-        <div className="grid grid-cols-2 gap-5 md:grid-cols-3 lg:grid-cols-4">
-          {filtered.map((movie) => (
-            <button
-              type="button"
-              key={movie.title}
-              onClick={() => setSelectedMovie(movie)}
-              className="rounded-xl border border-white/10 bg-white/5 p-3 text-left transition hover:border-red-500"
-            >
-              <div className="mb-4 aspect-[2/3] overflow-hidden rounded-lg bg-slate-900">
-                <img
-                  src={movie.image}
-                  alt={movie.title}
-                  loading="lazy"
-                  className="h-full w-full object-cover transition duration-300 hover:scale-105"
-                />
-              </div>
-              <h3 className="text-lg font-bold">{movie.title}</h3>
-              <p className="mt-2 text-sm text-gray-400">
-                {movie.year} · {movie.type} · {movie.genre}
-              </p>
-              <p className="mt-2 text-sm text-yellow-400">★ {movie.rating}</p>
-            </button>
-          ))}
-        </div>
+        {loading ? (
+          <p className="py-10 text-center text-gray-400">
+            {bn ? "লোড হচ্ছে..." : "Loading content..."}
+          </p>
+        ) : (
+          <>
+            <div className="grid grid-cols-2 gap-5 md:grid-cols-3 lg:grid-cols-4">
+              {filtered.map((movie) => (
+                <button
+                  type="button"
+                  key={movie.id}
+                  onClick={() => setSelectedMovie(movie)}
+                  className="rounded-xl border border-white/10 bg-white/5 p-3 text-left transition hover:border-red-500"
+                >
+                  <div className="mb-4 aspect-[2/3] overflow-hidden rounded-lg bg-slate-900">
+                    {movie.image && (
+                      <img
+                        src={movie.image}
+                        alt={movie.title}
+                        loading="lazy"
+                        className="h-full w-full object-cover transition duration-300 hover:scale-105"
+                      />
+                    )}
+                  </div>
 
-        {filtered.length === 0 && (
-          <div className="py-14 text-center">
-            <p className="text-lg font-semibold text-gray-300">
-              {search
-                ? bn
-                  ? "কিছু পাওয়া যায়নি।"
-                  : "No results found."
-                : bn
-                  ? "এই ক্যাটাগরিতে এখনো কোনো কনটেন্ট যোগ করা হয়নি।"
-                  : "No titles in this category yet."}
-            </p>
-            <p className="mt-2 text-sm text-gray-500">
-              {bn
-                ? "পরে এই বিভাগে নতুন কনটেন্ট যোগ করা যাবে।"
-                : "New content can be added to this section later."}
-            </p>
-          </div>
+                  <h3 className="text-lg font-bold">{movie.title}</h3>
+
+                  <p className="mt-2 text-sm text-gray-400">
+                    {movie.year} · {movie.type} · {movie.genre}
+                  </p>
+
+                  <p className="mt-2 text-sm text-yellow-400">
+                    ★ {movie.rating}
+                  </p>
+                </button>
+              ))}
+            </div>
+
+            {filtered.length === 0 && (
+              <div className="py-14 text-center">
+                <p className="text-lg font-semibold text-gray-300">
+                  {search
+                    ? bn
+                      ? "কিছু পাওয়া যায়নি।"
+                      : "No results found."
+                    : bn
+                      ? "এই ক্যাটাগরিতে এখনো কোনো কনটেন্ট যোগ করা হয়নি।"
+                      : "No titles in this category yet."}
+                </p>
+
+                <p className="mt-2 text-sm text-gray-500">
+                  {bn
+                    ? "পরে এই বিভাগে নতুন কনটেন্ট যোগ করা যাবে।"
+                    : "New content can be added to this section later."}
+                </p>
+              </div>
+            )}
+          </>
         )}
       </section>
 
       {selectedMovie && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4"
-          onClick={() => setSelectedMovie(null)}
+          onClick={closeDetails}
         >
           <section
             role="dialog"
@@ -278,15 +417,19 @@ export default function Home() {
             onClick={(e) => e.stopPropagation()}
             className="relative max-h-[92vh] w-full max-w-4xl overflow-y-auto rounded-2xl border border-white/10 bg-[#101522] shadow-2xl"
           >
-            <div className="relative h-56 sm:h-80">
-              <img
-                src={selectedMovie.backdrop}
-                alt={selectedMovie.title}
-                className="h-full w-full object-cover"
-              />
+            <div className="relative h-56 bg-slate-900 sm:h-80">
+              {selectedMovie.backdrop && (
+                <img
+                  src={selectedMovie.backdrop}
+                  alt={selectedMovie.title}
+                  className="h-full w-full object-cover"
+                />
+              )}
+
               <div className="absolute inset-0 bg-gradient-to-t from-[#101522] via-black/20 to-transparent" />
+
               <button
-                onClick={() => setSelectedMovie(null)}
+                onClick={closeDetails}
                 aria-label="Close details"
                 className="absolute right-4 top-4 rounded-full bg-black/70 px-4 py-2 text-white hover:bg-red-600"
               >
@@ -296,18 +439,24 @@ export default function Home() {
 
             <div className="relative -mt-16 px-6 pb-8 sm:px-8">
               <div className="flex flex-col gap-5 sm:flex-row">
-                <img
-                  src={selectedMovie.image}
-                  alt={selectedMovie.title}
-                  className="w-28 self-start rounded-lg shadow-xl sm:w-36"
-                />
+                {selectedMovie.image && (
+                  <img
+                    src={selectedMovie.image}
+                    alt={selectedMovie.title}
+                    className="w-28 self-start rounded-lg shadow-xl sm:w-36"
+                  />
+                )}
+
                 <div className="pt-2">
                   <h2 className="text-2xl font-black sm:text-3xl">
                     {selectedMovie.title}
                   </h2>
+
                   <p className="mt-3 text-sm text-gray-300">
-                    {selectedMovie.year} · {selectedMovie.type} · {selectedMovie.genre}
+                    {selectedMovie.year} · {selectedMovie.type} ·{" "}
+                    {selectedMovie.genre}
                   </p>
+
                   <p className="mt-2 font-bold text-yellow-400">
                     ★ {selectedMovie.rating} / 10
                   </p>
@@ -319,103 +468,212 @@ export default function Home() {
                   <p className="text-xs uppercase tracking-wider text-gray-500">
                     {bn ? "পরিচালক" : "Director"}
                   </p>
-                  <p className="mt-1 font-semibold">{selectedMovie.director}</p>
+                  <p className="mt-1 font-semibold">
+                    {selectedMovie.director}
+                  </p>
                 </div>
+
                 <div>
                   <p className="text-xs uppercase tracking-wider text-gray-500">
                     {bn ? "ভাষা" : "Language"}
                   </p>
-                  <p className="mt-1 font-semibold">{selectedMovie.language}</p>
+                  <p className="mt-1 font-semibold">
+                    {selectedMovie.language}
+                  </p>
                 </div>
+
                 {selectedMovie.runtime && (
                   <div>
                     <p className="text-xs uppercase tracking-wider text-gray-500">
                       {bn ? "সময়কাল" : "Runtime"}
                     </p>
-                    <p className="mt-1 font-semibold">{selectedMovie.runtime}</p>
+                    <p className="mt-1 font-semibold">
+                      {selectedMovie.runtime}
+                    </p>
                   </div>
                 )}
-                {selectedMovie.seasons && (
+
+                {selectedMovie.type === "Series" && (
                   <div>
                     <p className="text-xs uppercase tracking-wider text-gray-500">
                       {bn ? "সিজন" : "Seasons"}
                     </p>
                     <p className="mt-1 font-semibold">
-                      {selectedMovie.seasons.length}
+                      {loadingSeasons
+                        ? "..."
+                        : selectedMovie.seasons?.length || 0}
                     </p>
                   </div>
                 )}
               </div>
 
-              <div className="mt-7">
-                <h3 className="mb-3 text-xl font-bold">
-                  {bn ? "অভিনয়ে" : "Cast"}
-                </h3>
-                <div className="flex flex-wrap gap-2">
-                  {selectedMovie.cast.map((person) => (
-                    <span
-                      key={person}
-                      className="rounded-full border border-white/10 bg-white/5 px-3 py-2 text-sm text-gray-200"
-                    >
-                      {person}
-                    </span>
-                  ))}
-                </div>
-              </div>
-
-              {selectedMovie.seasons && (
+              {selectedMovie.cast.length > 0 && (
                 <div className="mt-7">
                   <h3 className="mb-3 text-xl font-bold">
-                    {bn ? "সিজন ও এপিসোড" : "Seasons & Episodes"}
+                    {bn ? "অভিনয়ে" : "Cast"}
                   </h3>
-                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                    {selectedMovie.seasons.map((season) => (
-                      <div
-                        key={season.season}
-                        className="rounded-lg border border-white/10 bg-white/5 p-3"
+
+                  <div className="flex flex-wrap gap-2">
+                    {selectedMovie.cast.map((person, index) => (
+                      <span
+                        key={`${person}-${index}`}
+                        className="rounded-full border border-white/10 bg-white/5 px-3 py-2 text-sm text-gray-200"
                       >
-                        <p className="font-semibold">
-                          {bn ? "সিজন" : "Season"} {season.season}
-                        </p>
-                        <p className="mt-1 text-sm text-gray-400">
-                          {season.episodes} {bn ? "টি এপিসোড" : "Episodes"}
-                        </p>
-                      </div>
+                        {person}
+                      </span>
                     ))}
                   </div>
                 </div>
               )}
 
-              <div className="mt-7">
-                <h3 className="mb-3 text-xl font-bold">
-                  {bn ? "কাহিনি" : "Story Overview"}
-                </h3>
-                <p className="leading-7 text-gray-300">{selectedMovie.story}</p>
-              </div>
+              {selectedMovie.type === "Series" && (
+                <div className="mt-7">
+                  <h3 className="mb-3 text-xl font-bold">
+                    {bn ? "সিজন ও এপিসোড" : "Seasons & Episodes"}
+                  </h3>
 
-              <div className="mt-8">
-                <h3 className="mb-3 text-xl font-bold">
-                  {bn ? "অফিশিয়াল ট্রেলার" : "Official Trailer"}
-                </h3>
-                <div className="aspect-video overflow-hidden rounded-xl border border-white/10 bg-black">
-                  <iframe
-                    className="h-full w-full"
-                    src={`https://www.youtube-nocookie.com/embed/${selectedMovie.videoId}`}
-                    title={`${selectedMovie.title} trailer`}
-                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                    referrerPolicy="strict-origin-when-cross-origin"
-                    allowFullScreen
-                  />
+                  {loadingSeasons ? (
+                    <p className="text-gray-400">
+                      {bn ? "সিজন লোড হচ্ছে..." : "Loading seasons..."}
+                    </p>
+                  ) : !selectedMovie.seasons?.length ? (
+                    <p className="text-gray-400">
+                      {bn
+                        ? "এখনো কোনো প্রকাশিত সিজন নেই।"
+                        : "No published seasons yet."}
+                    </p>
+                  ) : (
+                    <>
+                      <div className="flex flex-wrap gap-3">
+                        {selectedMovie.seasons.map((season) => (
+                          <button
+                            type="button"
+                            key={season.id}
+                            onClick={() => setSelectedSeason(season.id)}
+                            className={`rounded-lg border px-4 py-3 text-left transition ${
+                              selectedSeason === season.id
+                                ? "border-red-500 bg-red-600"
+                                : "border-white/10 bg-white/5 hover:border-red-500"
+                            }`}
+                          >
+                            <p className="font-semibold">
+                              {bn ? "সিজন" : "Season"}{" "}
+                              {season.season_number}
+                            </p>
+
+                            {season.title && (
+                              <p className="mt-1 text-sm text-gray-300">
+                                {season.title}
+                              </p>
+                            )}
+
+                            {season.release_year && (
+                              <p className="mt-1 text-xs text-gray-400">
+                                {season.release_year}
+                              </p>
+                            )}
+                          </button>
+                        ))}
+                      </div>
+
+                      {selectedSeason && (
+                        <div className="mt-6">
+                          <h4 className="mb-4 text-lg font-bold">
+                            {bn ? "এপিসোড তালিকা" : "Episode List"}
+                          </h4>
+
+                          {loadingEpisodes ? (
+                            <p className="text-gray-400">
+                              {bn
+                                ? "এপিসোড লোড হচ্ছে..."
+                                : "Loading episodes..."}
+                            </p>
+                          ) : (episodes[selectedSeason] || []).length === 0 ? (
+                            <p className="text-gray-400">
+                              {bn
+                                ? "এই সিজনে কোনো প্রকাশিত এপিসোড নেই।"
+                                : "No published episodes in this season."}
+                            </p>
+                          ) : (
+                            <div className="space-y-3">
+                              {(episodes[selectedSeason] || []).map(
+                                (episode) => (
+                                  <div
+                                    key={episode.id}
+                                    className="flex flex-col gap-4 rounded-xl border border-white/10 bg-white/5 p-3 sm:flex-row"
+                                  >
+                                    {episode.thumbnail_url && (
+                                      <img
+                                        src={episode.thumbnail_url}
+                                        alt={episode.title}
+                                        className="h-32 w-full rounded-lg object-cover sm:w-48"
+                                      />
+                                    )}
+
+                                    <div className="flex-1">
+                                      <h5 className="font-bold">
+                                        {bn ? "এপিসোড" : "Episode"}{" "}
+                                        {episode.episode_number}:{" "}
+                                        {episode.title}
+                                      </h5>
+
+                                      {episode.description && (
+                                        <p className="mt-2 text-sm leading-6 text-gray-300">
+                                          {episode.description}
+                                        </p>
+                                      )}
+
+                                      <div className="mt-3 flex flex-wrap gap-3 text-xs text-gray-400">
+                                        {episode.runtime && (
+                                          <span>{episode.runtime}</span>
+                                        )}
+
+                                        {episode.release_date && (
+                                          <span>{episode.release_date}</span>
+                                        )}
+                                      </div>
+                                    </div>
+                                  </div>
+                                )
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </>
+                  )}
                 </div>
-                <a
-                  href={`https://www.youtube.com/watch?v=${selectedMovie.videoId}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="mt-4 inline-flex rounded-full bg-red-600 px-6 py-3 font-bold transition hover:bg-red-700"
-                >
-                  ▶ {bn ? "YouTube-এ দেখুন" : "Watch on YouTube"}
-                </a>
-              </div>
+              )}
+
+              {selectedMovie.story && (
+                <div className="mt-7">
+                  <h3 className="mb-3 text-xl font-bold">
+                    {bn ? "কাহিনি" : "Story Overview"}
+                  </h3>
+                  <p className="leading-7 text-gray-300">
+                    {selectedMovie.story}
+                  </p>
+                </div>
+              )}
+
+              {selectedMovie.videoId && (
+                <div className="mt-8">
+                  <h3 className="mb-3 text-xl font-bold">
+                    {bn ? "অফিশিয়াল ট্রেলার" : "Official Trailer"}
+                  </h3>
+
+                  <div className="aspect-video overflow-hidden rounded-xl border border-white/10 bg-black">
+                    <iframe
+                      className="h-full w-full"
+                      src={`https://www.youtube-nocookie.com/embed/${selectedMovie.videoId}`}
+                      title={`${selectedMovie.title} trailer`}
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                      referrerPolicy="strict-origin-when-cross-origin"
+                      allowFullScreen
+                    />
+                  </div>
+                </div>
+              )}
             </div>
           </section>
         </div>
