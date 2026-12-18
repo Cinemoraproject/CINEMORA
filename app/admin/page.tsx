@@ -591,7 +591,8 @@ const menu = [
 )}
 
           {activeTab === "Discovery Review" && <DiscoveryManager />}
-          {activeTab === "Artwork Review" && <ArtworkManager />}\n          {activeTab === "People & Cast" && <PeopleManager />}
+          {activeTab === "Artwork Review" && <ArtworkManager />}
+          {activeTab === "People & Cast" && <PeopleManager />}
           
 
           {activeTab === "Dashboard" && (
