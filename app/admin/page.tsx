@@ -5,6 +5,8 @@ import SeriesManager from "./SeriesManager";
 import DiscoveryManager from "./DiscoveryManager";
 import MetadataLookup, { type WikidataDraft } from "./MetadataLookup";
 import ArtworkManager from "./ArtworkManager";
+import CastCreditManager, { type CastCreditDraft } from "./CastCreditManager";
+import PeopleManager from "./PeopleManager";
 
 import { useEffect, useState } from "react";
 import { createClient } from "../lib/supabase/client";
@@ -85,6 +87,8 @@ export default function AdminDashboard() {
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
   const [search, setSearch] = useState("");
+  const [castCredits, setCastCredits] = useState<CastCreditDraft[]>([]);
+  const [castCreditsReady, setCastCreditsReady] = useState(true);
 
   const supabase = createClient();
 
@@ -225,10 +229,10 @@ export default function AdminDashboard() {
       story: form.story || null,
       trailer_url: form.trailer || null,
       director: form.director || null,
-      cast_members: form.cast
-        .split(",")
-        .map((person) => person.trim())
-        .filter(Boolean),
+      cast_members: Array.from(new Set([
+        ...form.cast.split(",").map((person) => person.trim()).filter(Boolean),
+        ...castCredits.map((person) => person.name.trim()).filter(Boolean),
+      ])),
       runtime: form.runtime || null,
       language: form.language || "English",
       original_title: form.originalTitle.trim() || null,
@@ -264,6 +268,72 @@ export default function AdminDashboard() {
       setMessage("Error: " + result.error.message);
     } else {
       const contentId = result.data.id;
+      const castErrors: string[] = [];
+      const linkedPersonIds: string[] = [];
+      if (!castCreditsReady && editingId) {
+        castErrors.push("Existing actor credits could not be loaded; existing links were left unchanged.");
+      }
+      if (castCreditsReady) {
+      for (let index = 0; index < castCredits.length; index += 1) {
+        const credit = castCredits[index];
+        const { data: existingPerson, error: personLookupError } = await supabase
+          .from("people")
+          .select("id")
+          .eq("wikidata_id", credit.wikidataId)
+          .maybeSingle();
+        if (personLookupError) {
+          castErrors.push(personLookupError.message);
+          continue;
+        }
+        let personId = existingPerson?.id;
+        if (!personId) {
+          const slugBase = credit.name.toLowerCase().normalize("NFKD")
+            .replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 70) || "person";
+          const { data: insertedPerson, error: insertPersonError } = await supabase
+            .from("people")
+            .insert({
+              wikidata_id: credit.wikidataId,
+              slug: `${slugBase}-${credit.wikidataId.toLowerCase()}`,
+              name: credit.name,
+              description: credit.description || null,
+              birth_date: credit.birthDate,
+              metadata_source_url: credit.sourceUrl,
+              metadata_license: "CC0",
+              metadata_attribution: "Wikidata contributors (CC0)",
+              profile_image_url: credit.profileImageUrl,
+              profile_image_source_url: credit.profileImageSourceUrl,
+              profile_image_license: credit.profileImageLicense,
+              profile_image_attribution: credit.profileImageAttribution,
+              profile_image_review_status: "pending",
+              status: "pending",
+            })
+            .select("id")
+            .single();
+          if (insertPersonError || !insertedPerson) {
+            castErrors.push(insertPersonError?.message || `Could not create profile for ${credit.name}`);
+            continue;
+          }
+          personId = insertedPerson.id;
+        }
+        linkedPersonIds.push(personId);
+        const { error: creditError } = await supabase.from("content_cast").upsert({
+          content_id: contentId,
+          person_id: personId,
+          character_name: credit.characterName.trim() || null,
+          credit_order: index,
+          role_type: "actor",
+        }, { onConflict: "content_id,person_id,role_type" });
+        if (creditError) castErrors.push(creditError.message);
+      }
+      if (linkedPersonIds.length === castCredits.length) {
+        let removeCredits = supabase.from("content_cast").delete().eq("content_id", contentId).eq("role_type", "actor");
+        if (linkedPersonIds.length) {
+          removeCredits = removeCredits.not("person_id", "in", `(${linkedPersonIds.join(",")})`);
+        }
+        const { error: removeError } = await removeCredits;
+        if (removeError) castErrors.push(removeError.message);
+      }
+      }
       const artworkCandidates = [
         form.poster.trim() ? { asset_type: "poster", asset_url: form.poster.trim() } : null,
         form.backdrop.trim() ? { asset_type: "backdrop", asset_url: form.backdrop.trim() } : null,
@@ -321,6 +391,8 @@ export default function AdminDashboard() {
       );
 
       setForm(emptyForm);
+      setCastCredits([]);
+      setCastCreditsReady(true);
       setEditingId(null);
       setActiveTab("Movies");
       await loadContents();
@@ -329,7 +401,9 @@ export default function AdminDashboard() {
     setSaving(false);
   }
 
-  function editContent(item: Content) {
+  async function editContent(item: Content) {
+    setCastCreditsReady(false);
+    setCastCredits([]);
     setForm({
       title: item.title || "",
       type: item.content_type || "Movie",
@@ -356,9 +430,36 @@ export default function AdminDashboard() {
       metadataAttribution: item.metadata_attribution || "",
     });
 
+    const { data: existingCredits, error: existingCreditsError } = await supabase
+      .from("content_cast")
+      .select("character_name, credit_order, person:people!inner(id, wikidata_id, name, description, birth_date, metadata_source_url, profile_image_url, profile_image_source_url, profile_image_license, profile_image_attribution)")
+      .eq("content_id", item.id)
+      .eq("role_type", "actor")
+      .order("credit_order", { ascending: true });
+    if (existingCreditsError) {
+      setMessage("Could not load existing actor credits. Existing links will be preserved when you save.");
+    } else {
+    setCastCreditsReady(true);
+    setCastCredits((existingCredits || []).flatMap((row: any) => {
+      const person = Array.isArray(row.person) ? row.person[0] : row.person;
+      if (!person) return [];
+      return [{
+        wikidataId: person.wikidata_id,
+        name: person.name,
+        description: person.description || "",
+        birthDate: person.birth_date || null,
+        sourceUrl: person.metadata_source_url,
+        profileImageUrl: person.profile_image_url || null,
+        profileImageSourceUrl: person.profile_image_source_url || null,
+        profileImageLicense: person.profile_image_license || null,
+        profileImageAttribution: person.profile_image_attribution || null,
+        characterName: row.character_name || "",
+      }];
+    }));
+    }
     setEditingId(item.id);
     setActiveTab("Add Content");
-    setMessage("");
+    if (!existingCreditsError) setMessage("");
   }
 
   async function changeStatus(id: string, status: string) {
@@ -430,6 +531,7 @@ const menu = [
   "Series Manager",
   "Discovery Review",
   "Artwork Review",
+  "People & Cast",
   "Pending Approval",
 ];
   
@@ -464,6 +566,8 @@ const menu = [
                   setMessage("");
                   if (item === "Add Content") {
                     setForm(emptyForm);
+                    setCastCredits([]);
+                    setCastCreditsReady(true);
                     setEditingId(null);
                   }
                 }}
@@ -505,6 +609,7 @@ const menu = [
 
           {activeTab === "Discovery Review" && <DiscoveryManager />}
           {activeTab === "Artwork Review" && <ArtworkManager />}
+          {activeTab === "People & Cast" && <PeopleManager />}
           
 
           {activeTab === "Dashboard" && (
@@ -528,6 +633,8 @@ const menu = [
               <button
                 onClick={() => {
                   setForm(emptyForm);
+                  setCastCredits([]);
+                  setCastCreditsReady(true);
                   setEditingId(null);
                   setActiveTab("Add Content");
                 }}
@@ -692,7 +799,7 @@ const menu = [
 
               <div>
                 <label className="mb-2 block text-sm text-gray-300">
-                  Cast Members (comma separated)
+                  Cast Members (legacy names, comma separated)
                 </label>
                 <input
                   value={form.cast}
@@ -701,6 +808,8 @@ const menu = [
                   className="w-full rounded-lg border border-white/10 bg-black/30 p-3"
                 />
               </div>
+
+              <CastCreditManager credits={castCredits} onChange={setCastCredits} />
 
               <div>
                 <label className="mb-2 block text-sm text-gray-300">

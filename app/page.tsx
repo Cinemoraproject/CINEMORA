@@ -31,6 +31,15 @@ type Category =
   | "TV Shows"
   | "Documentary";
 
+type CastCredit = {
+  id: string;
+  slug: string;
+  name: string;
+  characterName: string;
+  profileImageUrl: string;
+  profileImageAttribution: string;
+};
+
 type Movie = {
   id: string;
   title: string;
@@ -45,6 +54,7 @@ type Movie = {
   trailerUrl: string;
   director: string;
   cast: string[];
+  castCredits: CastCredit[];
   runtime?: string;
   language: string;
   originalTitle: string;
@@ -126,6 +136,31 @@ export default function Home() {
           : { data: [], error: null };
         if (assetError) console.error("Artwork license lookup error:", assetError);
         const assets = approvedAssets || [];
+        const { data: linkedCredits, error: creditsError } = contentIds.length
+          ? await supabase
+              .from("content_cast")
+              .select("content_id, character_name, credit_order, person:people!inner(id, slug, name, profile_image_url, profile_image_review_status, profile_image_attribution)")
+              .in("content_id", contentIds)
+              .eq("role_type", "actor")
+              .order("credit_order", { ascending: true })
+          : { data: [], error: null };
+        if (creditsError) console.error("Cast profile lookup error:", creditsError);
+        const creditsByContent = new Map<string, CastCredit[]>();
+        (linkedCredits || []).forEach((row: any) => {
+          const person = Array.isArray(row.person) ? row.person[0] : row.person;
+          if (!person?.slug || !person?.name) return;
+          const credit: CastCredit = {
+            id: person.id,
+            slug: person.slug,
+            name: person.name,
+            characterName: row.character_name || "",
+            profileImageUrl: person.profile_image_review_status === "approved" ? person.profile_image_url || "" : "",
+            profileImageAttribution: person.profile_image_review_status === "approved" ? person.profile_image_attribution || "" : "",
+          };
+          const current = creditsByContent.get(row.content_id) || [];
+          current.push(credit);
+          creditsByContent.set(row.content_id, current);
+        });
 
         const formattedMovies: Movie[] = data.map((item) => {
           const posterAssets = assets.filter((asset) => asset.content_id === item.id && asset.asset_type === "poster");
@@ -148,6 +183,7 @@ export default function Home() {
           trailerUrl: item.trailer_url || "",
           director: item.director || "Unknown",
           cast: item.cast_members || [],
+          castCredits: creditsByContent.get(item.id) || [],
           runtime: item.runtime || undefined,
           language: item.language || "English",
           originalTitle: item.original_title || "",
@@ -271,6 +307,7 @@ export default function Home() {
       movie.director,
       movie.language,
       ...movie.cast,
+      ...movie.castCredits.map((credit) => credit.name),
     ]
       .filter(Boolean)
       .join(" ")
@@ -673,22 +710,38 @@ export default function Home() {
                 </div>
               )}
 
-              {selectedMovie.cast.length > 0 && (
+              {(selectedMovie.castCredits.length > 0 || selectedMovie.cast.length > 0) && (
                 <div className="mt-7">
                   <h3 className="mb-3 text-xl font-bold">
                     {bn ? "অভিনয়ে" : "Cast"}
                   </h3>
 
-                  <div className="flex flex-wrap gap-2">
-                    {selectedMovie.cast.map((person, index) => (
-                      <span
-                        key={`${person}-${index}`}
-                        className="rounded-full border border-white/10 bg-white/5 px-3 py-2 text-sm text-gray-200"
-                      >
-                        {person}
-                      </span>
-                    ))}
-                  </div>
+                  {selectedMovie.castCredits.length > 0 ? (
+                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
+                      {selectedMovie.castCredits.map((person) => (
+                        <a key={person.id} href={`/people/${encodeURIComponent(person.slug)}`}
+                          className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/5 p-2 transition hover:border-red-500">
+                          {person.profileImageUrl ? (
+                            <img src={person.profileImageUrl} alt={person.name} loading="lazy" className="h-14 w-12 rounded-lg object-cover" />
+                          ) : (
+                            <div className="flex h-14 w-12 shrink-0 items-center justify-center rounded-lg bg-slate-800 text-lg font-bold text-slate-400">{person.name.slice(0, 1)}</div>
+                          )}
+                          <span className="min-w-0">
+                            <span className="block truncate text-sm font-semibold">{person.name}</span>
+                            {person.characterName && <span className="mt-1 block truncate text-xs text-gray-400">{person.characterName}</span>}
+                          </span>
+                        </a>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="flex flex-wrap gap-2">
+                      {selectedMovie.cast.map((person, index) => (
+                        <span key={`${person}-${index}`} className="rounded-full border border-white/10 bg-white/5 px-3 py-2 text-sm text-gray-200">
+                          {person}
+                        </span>
+                      ))}
+                    </div>
+                  )}
                 </div>
               )}
 
