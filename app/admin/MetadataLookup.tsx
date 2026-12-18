@@ -10,6 +10,7 @@ export type WikidataDraft = {
   releaseYear: number | null;
   countries: { id: string; name: string; code: string }[];
   originalLanguage: { id: string; name: string; code: string };
+  spokenLanguages: { id: string; name: string; code: string }[];
   directors: string[];
   cast: string[];
   genres: string[];

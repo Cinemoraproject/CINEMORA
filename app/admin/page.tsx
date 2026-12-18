@@ -127,7 +127,7 @@ export default function AdminDashboard() {
       originalTitle: draft.originalTitle || previous.originalTitle,
       originalLanguage: draft.originalLanguage?.code || previous.originalLanguage,
       originCountries: draft.countries?.map((country) => country.code).filter(Boolean).join(", ") || previous.originCountries,
-      spokenLanguages: draft.originalLanguage?.code || previous.spokenLanguages,
+      spokenLanguages: draft.spokenLanguages?.map((language) => language.code).filter(Boolean).join(", ") || draft.originalLanguage?.code || previous.spokenLanguages,
       year: draft.releaseYear ? String(draft.releaseYear) : previous.year,
       story: draft.description || previous.story,
       genre: draft.genres?.join(", ") || previous.genre,
