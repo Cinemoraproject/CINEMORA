@@ -132,15 +132,11 @@ export default function AdminDashboard() {
       rating: draft.rating !== null ? String(draft.rating) : previous.rating,
       story: draft.description || previous.story,
       runtime: draft.runtimeMinutes !== null
-        ? draft.provider === "anilist"
-          ? `${draft.runtimeMinutes} min/episode`
-          : `${draft.runtimeMinutes} min`
+        ? `${draft.runtimeMinutes} min`
         : previous.runtime,
-      language: draft.language || (draft.provider === "anilist" ? "" : previous.language),
-      originalTitle: draft.originalTitle || previous.originalTitle,
-      originalLanguage: draft.originalLanguage || previous.originalLanguage,
-      originCountries: draft.countryCode ? draft.countryCode.toUpperCase() : previous.originCountries,
-      metadataSource: draft.provider === "anilist" ? "AniList" : "TVmaze",
+      language: draft.language || previous.language,
+            originCountries: draft.countryCode ? draft.countryCode.toUpperCase() : previous.originCountries,
+      metadataSource: "TVmaze",
       externalId: draft.providerId,
       metadataSourceUrl: draft.sourceUrl,
       metadataLicense: draft.license,
