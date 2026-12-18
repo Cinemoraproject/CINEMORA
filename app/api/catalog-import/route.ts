@@ -59,7 +59,7 @@ function classify(instanceIds: string[], genreNames: string[]) {
   const isSeries = instanceIds.includes("Q5398426") || instanceIds.includes("Q581714");
   const isTvProgram = instanceIds.includes("Q15416");
   const isDocumentary = instanceIds.includes("Q93204") || genres.some((name) => name.includes("documentary"));
-  const isAnime = genres.some((name) => name.includes("anime"));
+  const isAnime = instanceIds.includes("Q1107") || genres.some((name) => name.includes("anime"));
 
   if (isDocumentary) return { contentType: "Documentary", category: "Documentary" };
   if (isAnime && (isFilm || isSeries)) return { contentType: "Anime", category: "Anime" };
