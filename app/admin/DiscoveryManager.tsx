@@ -116,10 +116,10 @@ export default function DiscoveryManager() {
     if (error || !data?.success) {
       setMessage(data?.error || error?.message || "Could not attach metadata.");
     } else {
-      setMessage("Metadata saved for admin review. No artwork or content was published.");
       setMetadataTargetId("");
       setMetadataCandidates([]);
       await loadItems();
+      setMessage("Metadata saved for admin review. No artwork or content was published.");
     }
     setBusy("");
   }
