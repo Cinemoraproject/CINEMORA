@@ -385,6 +385,7 @@ export default function AdminDashboard() {
       );
 
       setForm(emptyForm);
+      setCastCredits([]);
       setEditingId(null);
       setActiveTab("Movies");
       await loadContents();
@@ -551,6 +552,7 @@ const menu = [
                   setMessage("");
                   if (item === "Add Content") {
                     setForm(emptyForm);
+                    setCastCredits([]);
                     setEditingId(null);
                   }
                 }}
@@ -616,6 +618,7 @@ const menu = [
               <button
                 onClick={() => {
                   setForm(emptyForm);
+                  setCastCredits([]);
                   setEditingId(null);
                   setActiveTab("Add Content");
                 }}
