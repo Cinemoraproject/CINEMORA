@@ -72,17 +72,17 @@ export async function GET(request: NextRequest) {
         return NextResponse.json({ success: false, error: "Wikidata record not found." }, { status: 404 });
       }
 
-      const linkedIds = [
+      const linkedIds = [...new Set([
         ...claimIds(entity, "P495", 10),
         ...claimIds(entity, "P364", 5),
         ...claimIds(entity, "P57", 10),
         ...claimIds(entity, "P161", 20),
         ...claimIds(entity, "P136", 20),
-      ];
+      ])].slice(0, 50);
       const linked = linkedIds.length
         ? await wikidataRequest({
             action: "wbgetentities",
-            ids: [...new Set(linkedIds)].join("|"),
+            ids: linkedIds.join("|"),
             props: "labels|claims",
             languages: "en|bn",
             format: "json",
