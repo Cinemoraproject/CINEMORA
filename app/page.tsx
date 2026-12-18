@@ -50,6 +50,7 @@ type Movie = {
   originalTitle: string;
   originalLanguage: string;
   originCountries: string[];
+  spokenLanguages: string[];
   metadataSource: string;
   metadataSourceUrl: string;
   metadataLicense: string;
@@ -85,6 +86,8 @@ export default function Home() {
   const [language, setLanguage] = useState<"EN" | "বাংলা">("EN");
   const [selectedMovie, setSelectedMovie] = useState<Movie | null>(null);
   const [activeCategory, setActiveCategory] = useState<Category | "All">("All");
+  const [selectedCountry, setSelectedCountry] = useState("");
+  const [selectedLanguage, setSelectedLanguage] = useState("");
 
   const [episodes, setEpisodes] = useState<Record<string, Episode[]>>({});
   const [selectedSeason, setSelectedSeason] = useState<string | null>(null);
@@ -147,6 +150,7 @@ export default function Home() {
           originalTitle: item.original_title || "",
           originalLanguage: item.original_language || "",
           originCountries: item.origin_country_codes || [],
+          spokenLanguages: item.spoken_languages || [],
           metadataSource: item.metadata_source || "",
           metadataSourceUrl: item.metadata_source_url || "",
           metadataLicense: item.metadata_license || "",
@@ -245,6 +249,8 @@ export default function Home() {
     };
   }, [selectedSeason]);
 
+  const availableCountries = Array.from(new Set(movies.flatMap((movie) => movie.originCountries))).sort();
+  const availableLanguages = Array.from(new Set(movies.flatMap((movie) => [movie.originalLanguage, ...movie.spokenLanguages].filter(Boolean)))).sort();
   const normalizedSearch = search.trim().toLocaleLowerCase();
 
   const filtered = movies.filter((movie) => {
@@ -253,6 +259,7 @@ export default function Home() {
       movie.originalTitle,
       movie.originalLanguage,
       ...movie.originCountries,
+      ...movie.spokenLanguages,
       movie.story,
       movie.genre,
       movie.director,
@@ -268,8 +275,10 @@ export default function Home() {
 
     const matchesCategory =
       activeCategory === "All" || movie.category === activeCategory;
+    const matchesCountry = !selectedCountry || movie.originCountries.includes(selectedCountry);
+    const matchesLanguage = !selectedLanguage || movie.originalLanguage === selectedLanguage || movie.spokenLanguages.includes(selectedLanguage);
 
-    return matchesSearch && matchesCategory;
+    return matchesSearch && matchesCategory && matchesCountry && matchesLanguage;
   });
 
   const closeDetails = () => {
@@ -384,6 +393,42 @@ export default function Home() {
                 : categoryLabels[category].en}
             </button>
           ))}
+        </div>
+
+        <div className="mb-8 flex flex-wrap items-center justify-center gap-3">
+          <label className="text-sm text-gray-300">
+            <span className="sr-only">{bn ? "দেশ দিয়ে ফিল্টার" : "Filter by country"}</span>
+            <select
+              value={selectedCountry}
+              onChange={(event) => setSelectedCountry(event.target.value)}
+              disabled={availableCountries.length === 0}
+              className="rounded-full border border-white/15 bg-[#101522] px-4 py-2.5 outline-none focus:border-red-500 disabled:opacity-50"
+            >
+              <option value="">{bn ? "সব দেশ" : "All countries"}</option>
+              {availableCountries.map((country) => <option key={country} value={country}>{country}</option>)}
+            </select>
+          </label>
+          <label className="text-sm text-gray-300">
+            <span className="sr-only">{bn ? "ভাষা দিয়ে ফিল্টার" : "Filter by language"}</span>
+            <select
+              value={selectedLanguage}
+              onChange={(event) => setSelectedLanguage(event.target.value)}
+              disabled={availableLanguages.length === 0}
+              className="rounded-full border border-white/15 bg-[#101522] px-4 py-2.5 outline-none focus:border-red-500 disabled:opacity-50"
+            >
+              <option value="">{bn ? "সব ভাষা" : "All languages"}</option>
+              {availableLanguages.map((itemLanguage) => <option key={itemLanguage} value={itemLanguage}>{itemLanguage}</option>)}
+            </select>
+          </label>
+          {(selectedCountry || selectedLanguage) && (
+            <button
+              type="button"
+              onClick={() => { setSelectedCountry(""); setSelectedLanguage(""); }}
+              className="rounded-full border border-white/15 px-4 py-2.5 text-sm text-gray-300 hover:border-red-500"
+            >
+              {bn ? "ফিল্টার মুছুন" : "Clear filters"}
+            </button>
+          )}
         </div>
 
         <div className="mb-7 flex flex-wrap items-center justify-between gap-3">
