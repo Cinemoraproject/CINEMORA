@@ -26,3 +26,8 @@ Manual admin review remains available at all times. Turning the setting off must
 ## Current discovery behavior
 
 The current RSS classifier deliberately marks feed entries as `news` and `is_catalog_candidate = false`. These entries must remain outside the public catalog regardless of the Auto-Publish setting. The database candidate flag defaults to false and no current RSS workflow sets it. A separate licensed metadata candidate source must verify metadata and populate the confidence/verification fields before a record can qualify.
+
+
+## Rollout boundary
+
+The database gate and admin settings panel are the foundation, not a complete discovery-to-catalog pipeline. No existing content is marked as an Auto-Publish candidate, and the RSS discovery workflow does not set the candidate flag. A provider-specific licensed catalog importer must be added and verified before the feature can automatically publish newly discovered titles.
