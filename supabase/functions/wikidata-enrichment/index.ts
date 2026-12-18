@@ -112,6 +112,24 @@ Deno.serve(async (req: Request) => {
     const languageIds = (claims.P364 || []).map(entityId).filter(Boolean).slice(0, 5);
     const publicationDates = (claims.P577 || []).map((x: any) => x?.mainsnak?.datavalue?.value?.time).filter((x: any) => typeof x === "string").slice(0, 5);
     const originalTitles = (claims.P1476 || []).map(claimString).filter(Boolean).slice(0, 5);
+    const relatedIds = [...new Set([...countryIds, ...languageIds])];
+    let relatedEntities: Record<string, any> = {};
+    if (relatedIds.length > 0) {
+      const relatedResponse = await wikidataRequest({
+        action: "wbgetentities", ids: relatedIds.join("|"), props: "labels",
+        languages: "en|bn|ar", format: "json", origin: "*",
+      });
+      relatedEntities = relatedResponse.entities || {};
+    }
+    const toLocalizedRefs = (ids: string[]) => ids.map((id) => ({
+      qid: id,
+      labels: {
+        en: clean(relatedEntities[id]?.labels?.en?.value),
+        bn: clean(relatedEntities[id]?.labels?.bn?.value),
+        ar: clean(relatedEntities[id]?.labels?.ar?.value),
+      },
+      source_url: `https://www.wikidata.org/wiki/${id}`,
+    }));
     const label = clean(entity.labels?.en?.value) || qid;
     const description = clean(entity.descriptions?.en?.value, 500);
     const metadata = {
@@ -119,7 +137,9 @@ Deno.serve(async (req: Request) => {
       original_titles: originalTitles,
       publication_dates: publicationDates,
       origin_country_qids: countryIds,
+      origin_countries: toLocalizedRefs(countryIds),
       original_language_qids: languageIds,
+      original_languages: toLocalizedRefs(languageIds),
       source_provider: "Wikidata",
       source_url: `https://www.wikidata.org/wiki/${qid}`,
       license: "CC0 1.0",
