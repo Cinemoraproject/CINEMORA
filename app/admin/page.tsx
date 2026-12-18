@@ -177,6 +177,11 @@ export default function AdminDashboard() {
       return;
     }
 
+    if (form.originalLanguage.trim() && !/^[A-Za-z]{2,3}$/.test(form.originalLanguage.trim())) {
+      setMessage("Original language must use a two- or three-letter ISO language code, for example ja or ko.");
+      return;
+    }
+
     setSaving(true);
     setMessage("");
 
