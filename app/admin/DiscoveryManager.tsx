@@ -237,7 +237,6 @@ export default function DiscoveryManager() {
                   <p className="mt-3 text-xs text-gray-500">TVmaze data is CC BY-SA and may require ShareAlike compatibility. AniList reuse terms must be reviewed. Neither provider supplies approved artwork through this tool.</p>
                 </div>
               )}
-              </div>
             </article>
           ))}
         </div>
