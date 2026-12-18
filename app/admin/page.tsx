@@ -435,7 +435,11 @@ export default function AdminDashboard() {
       .eq("content_id", item.id)
       .eq("role_type", "actor")
       .order("credit_order", { ascending: true });
-    if (existingCreditsError) {\n      setMessage("Could not load existing actor credits. They will be preserved unless the cast list can be loaded.");\n    } else {\n    setCastCreditsReady(true);\n    setCastCredits((existingCredits || []).flatMap((row: any) => {
+    if (existingCreditsError) {
+      setMessage("Could not load existing actor credits. They will be preserved unless the cast list can be loaded.");
+    } else {
+    setCastCreditsReady(true);
+    setCastCredits((existingCredits || []).flatMap((row: any) => {
       const person = Array.isArray(row.person) ? row.person[0] : row.person;
       if (!person) return [];
       return [{
@@ -450,7 +454,9 @@ export default function AdminDashboard() {
         profileImageAttribution: person.profile_image_attribution || null,
         characterName: row.character_name || "",
       }];
-    }));\n    }\n    setEditingId(item.id);
+    }));
+    }
+    setEditingId(item.id);
     setActiveTab("Add Content");
     setMessage("");
   }
