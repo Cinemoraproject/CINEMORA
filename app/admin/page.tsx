@@ -24,6 +24,15 @@ type Content = {
   cast_members: string[] | null;
   runtime: string | null;
   language: string | null;
+  original_title: string | null;
+  original_language: string | null;
+  origin_country_codes: string[] | null;
+  spoken_languages: string[] | null;
+  metadata_source: string | null;
+  external_id: string | null;
+  metadata_source_url: string | null;
+  metadata_license: string | null;
+  metadata_attribution: string | null;
   status: string;
   created_at: string;
 };
@@ -43,6 +52,15 @@ const emptyForm = {
   cast: "",
   runtime: "",
   language: "English",
+  originalTitle: "",
+  originalLanguage: "",
+  originCountries: "",
+  spokenLanguages: "",
+  metadataSource: "",
+  externalId: "",
+  metadataSourceUrl: "",
+  metadataLicense: "",
+  metadataAttribution: "",
 };
 
 type FormData = typeof emptyForm;
@@ -173,6 +191,16 @@ export default function AdminDashboard() {
         .filter(Boolean),
       runtime: form.runtime || null,
       language: form.language || "English",
+      original_title: form.originalTitle.trim() || null,
+      original_language: form.originalLanguage.trim() || null,
+      origin_country_codes: form.originCountries.split(",").map((code) => code.trim().toUpperCase()).filter(Boolean),
+      spoken_languages: form.spokenLanguages.split(",").map((code) => code.trim().toLowerCase()).filter(Boolean),
+      metadata_source: form.metadataSource.trim() || null,
+      external_id: form.externalId.trim() || null,
+      metadata_source_url: form.metadataSourceUrl.trim() || null,
+      metadata_license: form.metadataLicense.trim() || null,
+      metadata_attribution: form.metadataAttribution.trim() || null,
+      metadata_retrieved_at: form.metadataSourceUrl.trim() ? new Date().toISOString() : null,
       updated_at: new Date().toISOString(),
     };
 
@@ -222,6 +250,15 @@ export default function AdminDashboard() {
       cast: item.cast_members?.join(", ") || "",
       runtime: item.runtime || "",
       language: item.language || "English",
+      originalTitle: item.original_title || "",
+      originalLanguage: item.original_language || "",
+      originCountries: item.origin_country_codes?.join(", ") || "",
+      spokenLanguages: item.spoken_languages?.join(", ") || "",
+      metadataSource: item.metadata_source || "",
+      externalId: item.external_id || "",
+      metadataSourceUrl: item.metadata_source_url || "",
+      metadataLicense: item.metadata_license || "",
+      metadataAttribution: item.metadata_attribution || "",
     });
 
     setEditingId(item.id);
@@ -576,6 +613,55 @@ const menu = [
                   placeholder="English"
                   className="w-full rounded-lg border border-white/10 bg-black/30 p-3"
                 />
+              </div>
+
+              <div className="rounded-xl border border-white/10 bg-black/20 p-4">
+                <h4 className="mb-4 font-bold text-red-300">Original release information</h4>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div>
+                    <label className="mb-2 block text-sm text-gray-300">Original title</label>
+                    <input value={form.originalTitle} onChange={(e) => updateField("originalTitle", e.target.value)} placeholder="Title in its original language" className="w-full rounded-lg border border-white/10 bg-black/30 p-3" />
+                  </div>
+                  <div>
+                    <label className="mb-2 block text-sm text-gray-300">Original language (ISO 639-1)</label>
+                    <input value={form.originalLanguage} onChange={(e) => updateField("originalLanguage", e.target.value)} placeholder="ja, ko, en" className="w-full rounded-lg border border-white/10 bg-black/30 p-3" />
+                  </div>
+                  <div>
+                    <label className="mb-2 block text-sm text-gray-300">Country of origin (ISO 3166-1 alpha-2, comma separated)</label>
+                    <input value={form.originCountries} onChange={(e) => updateField("originCountries", e.target.value)} placeholder="JP, KR, IN" className="w-full rounded-lg border border-white/10 bg-black/30 p-3" />
+                  </div>
+                  <div>
+                    <label className="mb-2 block text-sm text-gray-300">Spoken languages (comma separated)</label>
+                    <input value={form.spokenLanguages} onChange={(e) => updateField("spokenLanguages", e.target.value)} placeholder="ja, en, ko" className="w-full rounded-lg border border-white/10 bg-black/30 p-3" />
+                  </div>
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-white/10 bg-black/20 p-4">
+                <h4 className="mb-4 font-bold text-red-300">Metadata source & licensing</h4>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div>
+                    <label className="mb-2 block text-sm text-gray-300">Provider</label>
+                    <input value={form.metadataSource} onChange={(e) => updateField("metadataSource", e.target.value)} placeholder="Wikidata, TVmaze..." className="w-full rounded-lg border border-white/10 bg-black/30 p-3" />
+                  </div>
+                  <div>
+                    <label className="mb-2 block text-sm text-gray-300">Provider record ID</label>
+                    <input value={form.externalId} onChange={(e) => updateField("externalId", e.target.value)} placeholder="Q12345 or provider ID" className="w-full rounded-lg border border-white/10 bg-black/30 p-3" />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label className="mb-2 block text-sm text-gray-300">Source record URL</label>
+                    <input type="url" value={form.metadataSourceUrl} onChange={(e) => updateField("metadataSourceUrl", e.target.value)} placeholder="https://..." className="w-full rounded-lg border border-white/10 bg-black/30 p-3" />
+                  </div>
+                  <div>
+                    <label className="mb-2 block text-sm text-gray-300">Metadata license</label>
+                    <input value={form.metadataLicense} onChange={(e) => updateField("metadataLicense", e.target.value)} placeholder="CC0, CC BY-SA..." className="w-full rounded-lg border border-white/10 bg-black/30 p-3" />
+                  </div>
+                  <div>
+                    <label className="mb-2 block text-sm text-gray-300">Attribution / credit</label>
+                    <input value={form.metadataAttribution} onChange={(e) => updateField("metadataAttribution", e.target.value)} placeholder="Required provider credit" className="w-full rounded-lg border border-white/10 bg-black/30 p-3" />
+                  </div>
+                </div>
+                <p className="mt-3 text-xs text-gray-500">Record the provider and license before publishing imported metadata. Artwork licenses are tracked separately per image.</p>
               </div>
 
               <div>
