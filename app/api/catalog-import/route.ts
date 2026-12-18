@@ -55,20 +55,19 @@ function slugify(value: string, id: string) {
 
 function classify(instanceIds: string[], genreNames: string[]) {
   const genres = genreNames.map((name) => name.toLowerCase());
-  const isFilm = instanceIds.includes("Q11424");
+  const isDocumentaryType = instanceIds.includes("Q93204");
+  const isFilm = instanceIds.includes("Q11424") || isDocumentaryType;
   const isSeries = instanceIds.includes("Q5398426") || instanceIds.includes("Q581714");
   const isTvProgram = instanceIds.includes("Q15416");
-  const isDocumentary = instanceIds.includes("Q93204") || genres.some((name) => name.includes("documentary"));
+  const isDocumentary = isDocumentaryType || genres.some((name) => name.includes("documentary"));
   const isAnime = instanceIds.includes("Q1107") || genres.some((name) => name.includes("anime"));
+  const contentType = isFilm ? "Movie" : (isSeries || isTvProgram) ? "Series" : null;
 
-  if (isDocumentary) return { contentType: "Documentary", category: "Documentary" };
-  if (isAnime && (isFilm || isSeries)) return { contentType: "Anime", category: "Anime" };
-  if (isFilm && genres.some((name) => name.includes("drama"))) return { contentType: "Movie", category: "Drama" };
-  if (isSeries && genres.some((name) => name.includes("drama"))) return { contentType: "Series", category: "Drama" };
-  if (isFilm) return { contentType: "Movie", category: "Movies" };
-  if (isSeries) return { contentType: "Series", category: "Series" };
-  if (isTvProgram) return { contentType: "TV Show", category: "TV Shows" };
-  return null;
+  if (!contentType) return null;
+  if (isDocumentary) return { contentType, category: "Documentary" };
+  if (isAnime) return { contentType, category: "Anime" };
+  if (genres.some((name) => name.includes("drama"))) return { contentType, category: "Drama" };
+  return { contentType, category: contentType === "Movie" ? "Movies" : isTvProgram ? "TV Shows" : "Series" };
 }
 
 function parseReleaseDate(entity: any) {
