@@ -38,7 +38,14 @@ create table public.contents (
   release_date date,
   popularity numeric,
   auto_discovered boolean default false,
-  last_synced_at timestamptz
+  last_synced_at timestamptz,
+  original_title text,
+  origin_country_codes text[] not null default '{}'::text[],
+  spoken_languages text[] not null default '{}'::text[],
+  metadata_source_url text,
+  metadata_license text,
+  metadata_attribution text,
+  metadata_retrieved_at timestamptz
 );
 
 create table public.series_seasons (
@@ -67,6 +74,24 @@ create table public.series_episodes (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   unique (season_id, episode_number)
+);
+
+
+create table public.content_assets (
+  id uuid primary key default gen_random_uuid(),
+  content_id uuid not null references public.contents(id) on delete cascade,
+  asset_type text not null check (asset_type in ('poster', 'backdrop', 'still', 'logo')),
+  asset_url text not null,
+  source_provider text,
+  source_page_url text,
+  creator_name text,
+  license_code text,
+  license_url text,
+  attribution_text text,
+  review_status text not null default 'pending' check (review_status in ('pending', 'approved', 'rejected')),
+  is_primary boolean not null default false,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
 );
 
 create table public.discovery_sources (
@@ -110,6 +135,8 @@ create table public.discovered_items (
 create index contents_created_at_idx on public.contents (created_at desc);
 create index contents_status_idx on public.contents (status);
 create index contents_type_idx on public.contents (content_type);
+create index contents_origin_country_codes_gin_idx on public.contents using gin (origin_country_codes);
+create index contents_spoken_languages_gin_idx on public.contents using gin (spoken_languages);
 create unique index contents_external_source_unique
   on public.contents (metadata_source, external_id)
   where external_id is not null and metadata_source is not null;
@@ -122,6 +149,9 @@ create index discovered_items_classification_idx on public.discovered_items (cla
 create index discovered_items_candidate_idx on public.discovered_items (is_catalog_candidate);
 create index discovered_items_review_status_idx on public.discovered_items (review_status);
 create index discovered_items_published_idx on public.discovered_items (published_at desc);
+create index content_assets_content_id_idx on public.content_assets (content_id);
+create index content_assets_review_status_idx on public.content_assets (review_status);
+create index content_assets_primary_idx on public.content_assets (content_id, asset_type, is_primary);
 
 create or replace function public.is_cinemora_admin()
 returns boolean
@@ -147,6 +177,7 @@ alter table public.series_seasons enable row level security;
 alter table public.series_episodes enable row level security;
 alter table public.discovery_sources enable row level security;
 alter table public.discovered_items enable row level security;
+alter table public.content_assets enable row level security;
 
 drop policy if exists "Admins view admin users" on public.admin_users;
 create policy "Admins view admin users"
@@ -204,6 +235,22 @@ create policy "Admins manage series episodes"
   using (public.is_cinemora_admin())
   with check (public.is_cinemora_admin());
 
+
+drop policy if exists "Public view approved assets for published content" on public.content_assets;
+create policy "Public view approved assets for published content"
+  on public.content_assets for select to anon
+  using (
+    review_status = 'approved'
+    and exists (
+      select 1 from public.contents c
+      where c.id = content_assets.content_id and c.status = 'published'
+    )
+  );
+create policy "Admins manage content assets"
+  on public.content_assets for all to authenticated
+  using (public.is_cinemora_admin())
+  with check (public.is_cinemora_admin());
+
 -- Discovery tables are intentionally service-role-only. Admin browser requests
 -- go through the authenticated content-pipeline Edge Function.
 -- No anon/authenticated policies are created for these tables.
@@ -215,8 +262,12 @@ grant select, insert, update, delete on public.contents to authenticated;
 grant select on public.series_seasons, public.series_episodes to anon;
 grant select, insert, update, delete on public.series_seasons, public.series_episodes to authenticated;
 grant all on public.discovery_sources, public.discovered_items to service_role;
+grant select on public.content_assets to anon;
+grant select, insert, update, delete on public.content_assets to authenticated;
+grant all on public.content_assets to service_role;
 
 revoke all on public.discovery_sources, public.discovered_items from anon, authenticated;
+revoke truncate, references, trigger on public.content_assets from anon, authenticated;
 revoke truncate, references, trigger on all tables in schema public from anon, authenticated;
 
 insert into public.discovery_sources (name, feed_url, source_type, category, is_active)

@@ -3,6 +3,8 @@
 
 import SeriesManager from "./SeriesManager";
 import DiscoveryManager from "./DiscoveryManager";
+import MetadataLookup, { type WikidataDraft } from "./MetadataLookup";
+import ArtworkManager from "./ArtworkManager";
 
 import { useEffect, useState } from "react";
 import { createClient } from "../lib/supabase/client";
@@ -24,6 +26,15 @@ type Content = {
   cast_members: string[] | null;
   runtime: string | null;
   language: string | null;
+  original_title: string | null;
+  original_language: string | null;
+  origin_country_codes: string[] | null;
+  spoken_languages: string[] | null;
+  metadata_source: string | null;
+  external_id: string | null;
+  metadata_source_url: string | null;
+  metadata_license: string | null;
+  metadata_attribution: string | null;
   status: string;
   created_at: string;
 };
@@ -43,6 +54,15 @@ const emptyForm = {
   cast: "",
   runtime: "",
   language: "English",
+  originalTitle: "",
+  originalLanguage: "",
+  originCountries: "",
+  spokenLanguages: "",
+  metadataSource: "",
+  externalId: "",
+  metadataSourceUrl: "",
+  metadataLicense: "",
+  metadataAttribution: "",
 };
 
 type FormData = typeof emptyForm;
@@ -100,6 +120,28 @@ export default function AdminDashboard() {
     }));
   }
 
+  function applyWikidataDraft(draft: WikidataDraft) {
+    setForm((previous) => ({
+      ...previous,
+      title: draft.title || previous.title,
+      originalTitle: draft.originalTitle || previous.originalTitle,
+      originalLanguage: draft.originalLanguage?.code || previous.originalLanguage,
+      originCountries: draft.countries?.map((country) => country.code).filter(Boolean).join(", ") || previous.originCountries,
+      spokenLanguages: draft.originalLanguage?.code || previous.spokenLanguages,
+      year: draft.releaseYear ? String(draft.releaseYear) : previous.year,
+      story: draft.description || previous.story,
+      genre: draft.genres?.join(", ") || previous.genre,
+      director: draft.directors?.join(", ") || previous.director,
+      cast: draft.cast?.join(", ") || previous.cast,
+      metadataSource: "Wikidata",
+      externalId: draft.id,
+      metadataSourceUrl: draft.sourceUrl,
+      metadataLicense: "CC0",
+      metadataAttribution: "Wikidata contributors (CC0)",
+    }));
+    setMessage("Wikidata metadata loaded. Review every field before saving.");
+  }
+
   function makeSlug(title: string) {
     return (
       title
@@ -118,7 +160,7 @@ export default function AdminDashboard() {
     const title = form.title.trim();
     const year = form.year ? Number(form.year) : null;
     const rating = form.rating ? Number(form.rating) : null;
-    const imageAndTrailerUrls = [form.poster, form.backdrop, form.trailer].filter(Boolean);
+    const imageAndTrailerUrls = [form.poster, form.backdrop, form.trailer, form.metadataSourceUrl].filter(Boolean);
     const hasInvalidUrl = imageAndTrailerUrls.some((value) => {
       try {
         const url = new URL(value);
@@ -144,7 +186,23 @@ export default function AdminDashboard() {
     }
 
     if (hasInvalidUrl) {
-      setMessage("Poster, backdrop, and trailer links must use a valid HTTP or HTTPS URL.");
+      setMessage("Poster, backdrop, trailer, and metadata source links must use a valid HTTP or HTTPS URL.");
+      return;
+    }
+
+    const countryCodes = form.originCountries.split(",").map((code) => code.trim()).filter(Boolean);
+    const languageCodes = form.spokenLanguages.split(",").map((code) => code.trim()).filter(Boolean);
+    if (countryCodes.some((code) => !/^[A-Za-z]{2}$/.test(code))) {
+      setMessage("Country of origin must use two-letter ISO country codes, for example JP, KR, IN.");
+      return;
+    }
+    if (languageCodes.some((code) => !/^[A-Za-z]{2,3}$/.test(code))) {
+      setMessage("Spoken languages must use two- or three-letter ISO language codes, for example ja, ko, en.");
+      return;
+    }
+
+    if (form.originalLanguage.trim() && !/^[A-Za-z]{2,3}$/.test(form.originalLanguage.trim())) {
+      setMessage("Original language must use a two- or three-letter ISO language code, for example ja or ko.");
       return;
     }
 
@@ -173,6 +231,16 @@ export default function AdminDashboard() {
         .filter(Boolean),
       runtime: form.runtime || null,
       language: form.language || "English",
+      original_title: form.originalTitle.trim() || null,
+      original_language: form.originalLanguage.trim() || null,
+      origin_country_codes: form.originCountries.split(",").map((code) => code.trim().toUpperCase()).filter(Boolean),
+      spoken_languages: form.spokenLanguages.split(",").map((code) => code.trim().toLowerCase()).filter(Boolean),
+      metadata_source: form.metadataSource.trim() || null,
+      external_id: form.externalId.trim() || null,
+      metadata_source_url: form.metadataSourceUrl.trim() || null,
+      metadata_license: form.metadataLicense.trim() || null,
+      metadata_attribution: form.metadataAttribution.trim() || null,
+      metadata_retrieved_at: form.metadataSource.trim() || form.metadataSourceUrl.trim() ? new Date().toISOString() : null,
       updated_at: new Date().toISOString(),
     };
 
@@ -181,20 +249,75 @@ export default function AdminDashboard() {
           .from("contents")
           .update(payload)
           .eq("id", editingId)
+          .select("id")
+          .single()
       : await supabase
           .from("contents")
           .insert({
             ...payload,
             status: "pending",
-          });
+          })
+          .select("id")
+          .single();
 
     if (result.error) {
       setMessage("Error: " + result.error.message);
     } else {
+      const contentId = result.data.id;
+      const artworkCandidates = [
+        form.poster.trim() ? { asset_type: "poster", asset_url: form.poster.trim() } : null,
+        form.backdrop.trim() ? { asset_type: "backdrop", asset_url: form.backdrop.trim() } : null,
+      ].filter((asset): asset is { asset_type: string; asset_url: string } => !!asset);
+      const artworkErrors: string[] = [];
+      for (const asset of artworkCandidates) {
+        const { data: existingAsset, error: lookupError } = await supabase
+          .from("content_assets")
+          .select("id, review_status")
+          .eq("content_id", contentId)
+          .eq("asset_type", asset.asset_type)
+          .eq("asset_url", asset.asset_url)
+          .limit(1)
+          .maybeSingle();
+        if (lookupError) {
+          artworkErrors.push(lookupError.message);
+          continue;
+        }
+        if (existingAsset) {
+          const { error: primaryError } = await supabase
+            .from("content_assets")
+            .update({ is_primary: true, updated_at: new Date().toISOString() })
+            .eq("id", existingAsset.id);
+          if (primaryError) artworkErrors.push(primaryError.message);
+          continue;
+        }
+
+        const { error: clearPrimaryError } = await supabase
+          .from("content_assets")
+          .update({ is_primary: false, updated_at: new Date().toISOString() })
+          .eq("content_id", contentId)
+          .eq("asset_type", asset.asset_type)
+          .eq("is_primary", true);
+        if (clearPrimaryError) artworkErrors.push(clearPrimaryError.message);
+
+        const { error: insertAssetError } = await supabase.from("content_assets").insert({
+          content_id: contentId,
+          ...asset,
+          source_provider: "Admin supplied URL",
+          review_status: "pending",
+          is_primary: true,
+        });
+        if (insertAssetError) artworkErrors.push(insertAssetError.message);
+      }
+
       setMessage(
-        editingId
+        (editingId
           ? "Content updated successfully!"
-          : "Content saved! Waiting for approval."
+          : "Content saved! Waiting for approval.") +
+          (artworkCandidates.length
+            ? artworkErrors.length
+              ? " Artwork review queue could not be updated; check Artwork Review."
+              : " Artwork added to the license review queue and will appear publicly only after approval."
+            : "")
       );
 
       setForm(emptyForm);
@@ -222,6 +345,15 @@ export default function AdminDashboard() {
       cast: item.cast_members?.join(", ") || "",
       runtime: item.runtime || "",
       language: item.language || "English",
+      originalTitle: item.original_title || "",
+      originalLanguage: item.original_language || "",
+      originCountries: item.origin_country_codes?.join(", ") || "",
+      spokenLanguages: item.spoken_languages?.join(", ") || "",
+      metadataSource: item.metadata_source || "",
+      externalId: item.external_id || "",
+      metadataSourceUrl: item.metadata_source_url || "",
+      metadataLicense: item.metadata_license || "",
+      metadataAttribution: item.metadata_attribution || "",
     });
 
     setEditingId(item.id);
@@ -297,6 +429,7 @@ const menu = [
   "Series",
   "Series Manager",
   "Discovery Review",
+  "Artwork Review",
   "Pending Approval",
 ];
   
@@ -371,6 +504,7 @@ const menu = [
 )}
 
           {activeTab === "Discovery Review" && <DiscoveryManager />}
+          {activeTab === "Artwork Review" && <ArtworkManager />}
           
 
           {activeTab === "Dashboard" && (
@@ -412,6 +546,8 @@ const menu = [
               <h3 className="text-xl font-bold">
                 {editingId ? "Edit Content" : "Add New Content"}
               </h3>
+
+              <MetadataLookup onImport={applyWikidataDraft} />
 
               <div>
                 <label className="mb-2 block text-sm text-gray-300">
@@ -576,6 +712,55 @@ const menu = [
                   placeholder="English"
                   className="w-full rounded-lg border border-white/10 bg-black/30 p-3"
                 />
+              </div>
+
+              <div className="rounded-xl border border-white/10 bg-black/20 p-4">
+                <h4 className="mb-4 font-bold text-red-300">Original release information</h4>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div>
+                    <label className="mb-2 block text-sm text-gray-300">Original title</label>
+                    <input value={form.originalTitle} onChange={(e) => updateField("originalTitle", e.target.value)} placeholder="Title in its original language" className="w-full rounded-lg border border-white/10 bg-black/30 p-3" />
+                  </div>
+                  <div>
+                    <label className="mb-2 block text-sm text-gray-300">Original language (ISO 639-1)</label>
+                    <input value={form.originalLanguage} onChange={(e) => updateField("originalLanguage", e.target.value)} placeholder="ja, ko, en" className="w-full rounded-lg border border-white/10 bg-black/30 p-3" />
+                  </div>
+                  <div>
+                    <label className="mb-2 block text-sm text-gray-300">Country of origin (ISO 3166-1 alpha-2, comma separated)</label>
+                    <input value={form.originCountries} onChange={(e) => updateField("originCountries", e.target.value)} placeholder="JP, KR, IN" className="w-full rounded-lg border border-white/10 bg-black/30 p-3" />
+                  </div>
+                  <div>
+                    <label className="mb-2 block text-sm text-gray-300">Spoken languages (comma separated)</label>
+                    <input value={form.spokenLanguages} onChange={(e) => updateField("spokenLanguages", e.target.value)} placeholder="ja, en, ko" className="w-full rounded-lg border border-white/10 bg-black/30 p-3" />
+                  </div>
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-white/10 bg-black/20 p-4">
+                <h4 className="mb-4 font-bold text-red-300">Metadata source & licensing</h4>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div>
+                    <label className="mb-2 block text-sm text-gray-300">Provider</label>
+                    <input value={form.metadataSource} onChange={(e) => updateField("metadataSource", e.target.value)} placeholder="Wikidata, TVmaze..." className="w-full rounded-lg border border-white/10 bg-black/30 p-3" />
+                  </div>
+                  <div>
+                    <label className="mb-2 block text-sm text-gray-300">Provider record ID</label>
+                    <input value={form.externalId} onChange={(e) => updateField("externalId", e.target.value)} placeholder="Q12345 or provider ID" className="w-full rounded-lg border border-white/10 bg-black/30 p-3" />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label className="mb-2 block text-sm text-gray-300">Source record URL</label>
+                    <input type="url" value={form.metadataSourceUrl} onChange={(e) => updateField("metadataSourceUrl", e.target.value)} placeholder="https://..." className="w-full rounded-lg border border-white/10 bg-black/30 p-3" />
+                  </div>
+                  <div>
+                    <label className="mb-2 block text-sm text-gray-300">Metadata license</label>
+                    <input value={form.metadataLicense} onChange={(e) => updateField("metadataLicense", e.target.value)} placeholder="CC0, CC BY-SA..." className="w-full rounded-lg border border-white/10 bg-black/30 p-3" />
+                  </div>
+                  <div>
+                    <label className="mb-2 block text-sm text-gray-300">Attribution / credit</label>
+                    <input value={form.metadataAttribution} onChange={(e) => updateField("metadataAttribution", e.target.value)} placeholder="Required provider credit" className="w-full rounded-lg border border-white/10 bg-black/30 p-3" />
+                  </div>
+                </div>
+                <p className="mt-3 text-xs text-gray-500">Record the provider and license before publishing imported metadata. Artwork licenses are tracked separately per image.</p>
               </div>
 
               <div>

@@ -16,6 +16,8 @@ CINEMORA is a bilingual (English/Bangla) entertainment discovery and catalog pla
 - Admin content creation, editing, publishing, unpublishing, and deletion.
 - Series season/episode management.
 - Admin Discovery Review screen to run the free RSS scan/classifier, inspect article provenance, and ignore irrelevant news.
+- Admin Artwork Review queue to record per-file creator, source, license, and attribution before an asset is approved for public display.
+- Admin-only Wikidata lookup to find CC0 metadata records and prefill original titles, country/language codes, release year, genres, directors, cast, and source attribution for human review.
 - Supabase Edge Functions for authenticated RSS discovery, conservative news classification, and admin-only discovery review.
 - GitHub Actions production-build check and Vercel deployment previews.
 
@@ -75,6 +77,7 @@ CINEMORA uses a provider-independent approach and must not assume that any API o
 - TMDB/IMDb and other commercial providers may be added only after the required access and permissions are obtained.
 
 Provider references:
+- Wikidata entity search and entity data API: https://www.wikidata.org/w/api.php
 - Wikidata data access: https://www.wikidata.org/wiki/Help:Data_access
 - Wikidata query service policy: https://www.wikidata.org/wiki/Wikidata:SPARQL_query_service/API
 - TVmaze API and licensing: https://www.tvmaze.com/api
@@ -84,7 +87,7 @@ Provider references:
 
 The deployed RSS pipeline currently collects entertainment-industry articles from Variety Film, Variety TV, and Anime Corner. The classifier intentionally marks RSS articles as **news**, not verified catalog records. News items must not be published as movie/series records without matching them to a reliable metadata source and a human review.
 
-The admin Discovery Review screen can list and ignore RSS articles and trigger the scan/classifier. It does not promote articles into the public catalog. Provider-backed metadata matching, item-level artwork license checks, and a verified catalog-import workflow remain planned; the current RSS discovery prototype must not be described as automatic catalog population.
+The admin Discovery Review screen can list and ignore RSS articles and trigger the scan/classifier. It does not promote articles into the public catalog. Provider-backed metadata matching and verified catalog import remain planned. The catalog stores original titles, ISO country/language codes, metadata-source URLs, license and attribution notes. A separate `content_assets` table records each artwork file's source page, creator, license, attribution, and review status; the public catalog displays only approved artwork and shows its credit/source link. The current RSS discovery prototype must not be described as automatic catalog population.
 
 ## Database and migrations
 
@@ -95,9 +98,9 @@ The `supabase/functions` directory mirrors the deployed Edge Function source. Re
 ## Planned work — not yet completed
 
 - Production-grade provider search/import and duplicate matching for licensed metadata sources.
-- Provider-backed metadata matching and verified catalog-import workflow, including item-level provenance and image-license attribution.
-- Country-of-origin and richer original-language discovery.
-- Explicit provider/source attribution on public detail pages.
+- Automatic Wikimedia Commons file-license retrieval and a verified image-selection workflow; the current artwork review requires admins to enter and verify each file's license details.
+- Broader provider-backed matching, duplicate detection, and verified import workflows (TVmaze requires CC BY-SA attribution/ShareAlike compliance).
+- Richer multilingual country-of-origin and original-language discovery from additional providers.
 - Legal pages, contact/reporting process, and a reviewed privacy/cookie policy.
 - End-to-end runtime tests for Supabase Edge Functions and real production Auth/catalog flows.
 - Complete baseline database migrations and operational backup/restore runbook.

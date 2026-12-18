@@ -47,6 +47,16 @@ type Movie = {
   cast: string[];
   runtime?: string;
   language: string;
+  originalTitle: string;
+  originalLanguage: string;
+  originCountries: string[];
+  metadataSource: string;
+  metadataSourceUrl: string;
+  metadataLicense: string;
+  metadataAttribution: string;
+  posterAttribution: string;
+  posterSourceUrl: string;
+  posterLicense: string;
   seasons?: Season[];
 };
 
@@ -100,7 +110,23 @@ export default function Home() {
       }
 
       if (data) {
-        const formattedMovies: Movie[] = data.map((item) => ({
+        const contentIds = data.map((item) => item.id);
+        const { data: approvedAssets, error: assetError } = contentIds.length
+          ? await supabase
+              .from("content_assets")
+              .select("content_id, asset_type, asset_url, attribution_text, source_page_url, license_code, is_primary")
+              .in("content_id", contentIds)
+              .eq("review_status", "approved")
+          : { data: [], error: null };
+        if (assetError) console.error("Artwork license lookup error:", assetError);
+        const assets = approvedAssets || [];
+
+        const formattedMovies: Movie[] = data.map((item) => {
+          const posterAssets = assets.filter((asset) => asset.content_id === item.id && asset.asset_type === "poster");
+          const backdropAssets = assets.filter((asset) => asset.content_id === item.id && asset.asset_type === "backdrop");
+          const posterAsset = posterAssets.find((asset) => asset.is_primary);
+          const backdropAsset = backdropAssets.find((asset) => asset.is_primary);
+          return ({
           id: item.id,
           title: item.title || "Untitled",
           year: item.release_year ?? null,
@@ -110,16 +136,27 @@ export default function Home() {
             : "Movies",
           genre: item.genre || "Unknown",
           rating: String(item.rating ?? "N/A"),
-          image: item.poster_url || "",
-          backdrop: item.backdrop_url || item.poster_url || "",
+          image: posterAsset?.asset_url || "",
+          backdrop: backdropAsset?.asset_url || posterAsset?.asset_url || "",
           story: item.story || "",
           trailerUrl: item.trailer_url || "",
           director: item.director || "Unknown",
           cast: item.cast_members || [],
           runtime: item.runtime || undefined,
           language: item.language || "English",
+          originalTitle: item.original_title || "",
+          originalLanguage: item.original_language || "",
+          originCountries: item.origin_country_codes || [],
+          metadataSource: item.metadata_source || "",
+          metadataSourceUrl: item.metadata_source_url || "",
+          metadataLicense: item.metadata_license || "",
+          metadataAttribution: item.metadata_attribution || "",
+          posterAttribution: posterAsset?.attribution_text || "",
+          posterSourceUrl: posterAsset?.source_page_url || "",
+          posterLicense: posterAsset?.license_code || "",
           seasons: [],
-        }));
+        });
+        });
 
         setMovies(formattedMovies);
       }
@@ -213,6 +250,9 @@ export default function Home() {
   const filtered = movies.filter((movie) => {
     const searchableText = [
       movie.title,
+      movie.originalTitle,
+      movie.originalLanguage,
+      ...movie.originCountries,
       movie.story,
       movie.genre,
       movie.director,
@@ -474,6 +514,9 @@ export default function Home() {
                   <h2 className="text-2xl font-black sm:text-3xl">
                     {selectedMovie.title}
                   </h2>
+                  {selectedMovie.originalTitle && selectedMovie.originalTitle !== selectedMovie.title && (
+                    <p className="mt-2 text-sm text-gray-400">{selectedMovie.originalTitle}</p>
+                  )}
 
                   <p className="mt-3 text-sm text-gray-300">
                     {selectedMovie.year ? `${selectedMovie.year} · ` : ""}{selectedMovie.type} ·{" "}
@@ -504,6 +547,22 @@ export default function Home() {
                     {selectedMovie.language}
                   </p>
                 </div>
+                {selectedMovie.originalLanguage && (
+                  <div>
+                    <p className="text-xs uppercase tracking-wider text-gray-500">
+                      {bn ? "মূল ভাষা" : "Original Language"}
+                    </p>
+                    <p className="mt-1 font-semibold">{selectedMovie.originalLanguage}</p>
+                  </div>
+                )}
+                {selectedMovie.originCountries.length > 0 && (
+                  <div>
+                    <p className="text-xs uppercase tracking-wider text-gray-500">
+                      {bn ? "উৎপত্তির দেশ" : "Country of Origin"}
+                    </p>
+                    <p className="mt-1 font-semibold">{selectedMovie.originCountries.join(", ")}</p>
+                  </div>
+                )}
 
                 {selectedMovie.runtime && (
                   <div>
@@ -675,6 +734,38 @@ export default function Home() {
                         </div>
                       )}
                     </>
+                  )}
+                </div>
+              )}
+
+              {selectedMovie.posterAttribution && (
+                <div className="mt-4 text-xs leading-5 text-gray-500">
+                  <span>{selectedMovie.posterAttribution}</span>
+                  {selectedMovie.posterLicense && <span> · {selectedMovie.posterLicense}</span>}
+                  {selectedMovie.posterSourceUrl && (
+                    <a href={selectedMovie.posterSourceUrl} target="_blank" rel="noopener noreferrer" className="ml-2 text-red-300 underline">
+                      {bn ? "ছবির সূত্র" : "Artwork source"}
+                    </a>
+                  )}
+                </div>
+              )}
+
+              {(selectedMovie.metadataSource || selectedMovie.metadataSourceUrl || selectedMovie.metadataAttribution) && (
+                <div className="mt-7 rounded-xl border border-white/10 bg-white/5 p-4">
+                  <h3 className="mb-2 text-sm font-bold uppercase tracking-wider text-gray-400">
+                    {bn ? "তথ্যসূত্র ও লাইসেন্স" : "Metadata Source & License"}
+                  </h3>
+                  <p className="text-sm text-gray-200">
+                    {selectedMovie.metadataSource || "Metadata provider"}
+                    {selectedMovie.metadataLicense ? ` · ${selectedMovie.metadataLicense}` : ""}
+                  </p>
+                  {selectedMovie.metadataAttribution && (
+                    <p className="mt-2 text-sm text-gray-400">{selectedMovie.metadataAttribution}</p>
+                  )}
+                  {selectedMovie.metadataSourceUrl && (
+                    <a href={selectedMovie.metadataSourceUrl} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex text-sm font-semibold text-red-300 underline underline-offset-4">
+                      {bn ? "মূল তথ্যসূত্র দেখুন" : "View source record"}
+                    </a>
                   )}
                 </div>
               )}
