@@ -403,6 +403,7 @@ export default function AdminDashboard() {
 
   async function editContent(item: Content) {
     setCastCreditsReady(false);
+    setCastCredits([]);
     setForm({
       title: item.title || "",
       type: item.content_type || "Movie",
@@ -436,7 +437,7 @@ export default function AdminDashboard() {
       .eq("role_type", "actor")
       .order("credit_order", { ascending: true });
     if (existingCreditsError) {
-      setMessage("Could not load existing actor credits. They will be preserved unless the cast list can be loaded.");
+      setMessage("Could not load existing actor credits. Existing links will be preserved when you save.");
     } else {
     setCastCreditsReady(true);
     setCastCredits((existingCredits || []).flatMap((row: any) => {
@@ -458,7 +459,7 @@ export default function AdminDashboard() {
     }
     setEditingId(item.id);
     setActiveTab("Add Content");
-    setMessage("");
+    if (!existingCreditsError) setMessage("");
   }
 
   async function changeStatus(id: string, status: string) {
