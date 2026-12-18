@@ -4,7 +4,7 @@ This directory contains the deployed CINEMORA Edge Function source and increment
 
 ## Database migrations
 
-- Remove public-client TRUNCATE privileges from `anon` and `authenticated`, including future tables.
+- Remove public-client TRUNCATE, REFERENCES, TRIGGER, and MAINTAIN privileges from `anon` and `authenticated`, including future tables.
 - Restrict execution of `public.is_cinemora_admin()` to authenticated users and the service role.
 - Replace hard-coded admin UUID checks with the active CINEMORA admin registry.
 - Remove a duplicate published-content policy and limit public catalog read policies to the `anon` role. Admin users retain access through authenticated admin policies.
