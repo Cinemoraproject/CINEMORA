@@ -136,7 +136,7 @@ export default function AdminDashboard() {
           ? `${draft.runtimeMinutes} min/episode`
           : `${draft.runtimeMinutes} min`
         : previous.runtime,
-      language: draft.language || previous.language,
+      language: draft.language || (draft.provider === "anilist" ? "" : previous.language),
       originalTitle: draft.originalTitle || previous.originalTitle,
       originalLanguage: draft.originalLanguage || previous.originalLanguage,
       originCountries: draft.countryCode ? draft.countryCode.toUpperCase() : previous.originCountries,
@@ -259,7 +259,7 @@ export default function AdminDashboard() {
         .map((person) => person.trim())
         .filter(Boolean),
       runtime: form.runtime || null,
-      language: form.language || "English",
+      language: form.language.trim() || null,
       original_title: form.originalTitle.trim() || null,
       original_language: form.originalLanguage.trim() || null,
       origin_country_codes: form.originCountries.split(",").map((code) => code.trim().toUpperCase()).filter(Boolean),
