@@ -208,10 +208,23 @@ export default function Home() {
     };
   }, [selectedSeason]);
 
+  const normalizedSearch = search.trim().toLocaleLowerCase();
+
   const filtered = movies.filter((movie) => {
-    const matchesSearch = movie.title
-      .toLowerCase()
-      .includes(search.toLowerCase());
+    const searchableText = [
+      movie.title,
+      movie.story,
+      movie.genre,
+      movie.director,
+      movie.language,
+      ...movie.cast,
+    ]
+      .filter(Boolean)
+      .join(" ")
+      .toLocaleLowerCase();
+
+    const matchesSearch =
+      !normalizedSearch || searchableText.includes(normalizedSearch);
 
     const matchesCategory =
       activeCategory === "All" || movie.category === activeCategory;
@@ -292,9 +305,11 @@ export default function Home() {
         </p>
 
         <input
+          type="search"
+          aria-label={bn ? "কনটেন্ট খুঁজুন" : "Search CINEMORA content"}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder={bn ? "মুভি বা সিরিজ খুঁজুন..." : "Search movies or series..."}
+          placeholder={bn ? "নাম, অভিনেতা, ভাষা বা গল্প খুঁজুন..." : "Search titles, cast, language or story..."}
           className="w-full max-w-xl rounded-full border border-white/20 bg-white/10 px-6 py-4 outline-none focus:border-red-500"
         />
       </section>
@@ -361,14 +376,19 @@ export default function Home() {
                   onClick={() => setSelectedMovie(movie)}
                   className="rounded-xl border border-white/10 bg-white/5 p-3 text-left transition hover:border-red-500"
                 >
-                  <div className="mb-4 aspect-[2/3] overflow-hidden rounded-lg bg-slate-900">
-                    {movie.image && (
+                  <div className="mb-4 aspect-[2/3] overflow-hidden rounded-lg bg-gradient-to-br from-slate-800 to-slate-950">
+                    {movie.image ? (
                       <img
                         src={movie.image}
-                        alt={movie.title}
+                        alt={`${movie.title} poster`}
                         loading="lazy"
+                        decoding="async"
                         className="h-full w-full object-cover transition duration-300 hover:scale-105"
                       />
+                    ) : (
+                      <div className="flex h-full items-center justify-center p-4 text-center text-sm font-semibold text-slate-500">
+                        {movie.title}
+                      </div>
                     )}
                   </div>
 
