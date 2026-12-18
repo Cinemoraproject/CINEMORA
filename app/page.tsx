@@ -54,6 +54,9 @@ type Movie = {
   metadataSourceUrl: string;
   metadataLicense: string;
   metadataAttribution: string;
+  posterAttribution: string;
+  posterSourceUrl: string;
+  posterLicense: string;
   seasons?: Season[];
 };
 
@@ -107,7 +110,23 @@ export default function Home() {
       }
 
       if (data) {
-        const formattedMovies: Movie[] = data.map((item) => ({
+        const contentIds = data.map((item) => item.id);
+        const { data: approvedAssets, error: assetError } = contentIds.length
+          ? await supabase
+              .from("content_assets")
+              .select("content_id, asset_type, asset_url, attribution_text, source_page_url, license_code, is_primary")
+              .in("content_id", contentIds)
+              .eq("review_status", "approved")
+          : { data: [], error: null };
+        if (assetError) console.error("Artwork license lookup error:", assetError);
+        const assets = approvedAssets || [];
+
+        const formattedMovies: Movie[] = data.map((item) => {
+          const posterAssets = assets.filter((asset) => asset.content_id === item.id && asset.asset_type === "poster");
+          const backdropAssets = assets.filter((asset) => asset.content_id === item.id && asset.asset_type === "backdrop");
+          const posterAsset = posterAssets.find((asset) => asset.is_primary) || posterAssets[0];
+          const backdropAsset = backdropAssets.find((asset) => asset.is_primary) || backdropAssets[0];
+          return ({
           id: item.id,
           title: item.title || "Untitled",
           year: item.release_year ?? null,
@@ -117,8 +136,8 @@ export default function Home() {
             : "Movies",
           genre: item.genre || "Unknown",
           rating: String(item.rating ?? "N/A"),
-          image: item.poster_url || "",
-          backdrop: item.backdrop_url || item.poster_url || "",
+          image: posterAsset?.asset_url || "",
+          backdrop: backdropAsset?.asset_url || posterAsset?.asset_url || "",
           story: item.story || "",
           trailerUrl: item.trailer_url || "",
           director: item.director || "Unknown",
@@ -132,8 +151,12 @@ export default function Home() {
           metadataSourceUrl: item.metadata_source_url || "",
           metadataLicense: item.metadata_license || "",
           metadataAttribution: item.metadata_attribution || "",
+          posterAttribution: posterAsset?.attribution_text || "",
+          posterSourceUrl: posterAsset?.source_page_url || "",
+          posterLicense: posterAsset?.license_code || "",
           seasons: [],
-        }));
+        });
+        });
 
         setMovies(formattedMovies);
       }
@@ -711,6 +734,18 @@ export default function Home() {
                         </div>
                       )}
                     </>
+                  )}
+                </div>
+              )}
+
+              {selectedMovie.posterAttribution && (
+                <div className="mt-4 text-xs leading-5 text-gray-500">
+                  <span>{selectedMovie.posterAttribution}</span>
+                  {selectedMovie.posterLicense && <span> · {selectedMovie.posterLicense}</span>}
+                  {selectedMovie.posterSourceUrl && (
+                    <a href={selectedMovie.posterSourceUrl} target="_blank" rel="noopener noreferrer" className="ml-2 text-red-300 underline">
+                      {bn ? "ছবির সূত্র" : "Artwork source"}
+                    </a>
                   )}
                 </div>
               )}
