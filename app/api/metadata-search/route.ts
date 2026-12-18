@@ -132,11 +132,14 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ success: false, error: "Enter a title between 2 and 100 characters." }, { status: 400 });
     }
 
+    const requestedLanguage = request.nextUrl.searchParams.get("lang")?.toLowerCase() || "en";
+    const supportedLanguages = ["en", "bn", "ja", "ko", "zh", "hi", "ar", "ru", "fr", "es"];
+    const searchLanguage = supportedLanguages.includes(requestedLanguage) ? requestedLanguage : "en";
     const search = await wikidataRequest({
       action: "wbsearchentities",
       search: query,
-      language: "en",
-      uselang: "en",
+      language: searchLanguage,
+      uselang: searchLanguage,
       type: "item",
       limit: "10",
       format: "json",
