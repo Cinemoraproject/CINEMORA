@@ -47,6 +47,9 @@ type Movie = {
   cast: string[];
   runtime?: string;
   language: string;
+  originalTitle: string;
+  originalLanguage: string;
+  originCountries: string[];
   seasons?: Season[];
 };
 
@@ -118,6 +121,9 @@ export default function Home() {
           cast: item.cast_members || [],
           runtime: item.runtime || undefined,
           language: item.language || "English",
+          originalTitle: item.original_title || "",
+          originalLanguage: item.original_language || "",
+          originCountries: item.origin_country_codes || [],
           seasons: [],
         }));
 
@@ -213,6 +219,9 @@ export default function Home() {
   const filtered = movies.filter((movie) => {
     const searchableText = [
       movie.title,
+      movie.originalTitle,
+      movie.originalLanguage,
+      ...movie.originCountries,
       movie.story,
       movie.genre,
       movie.director,
@@ -474,6 +483,9 @@ export default function Home() {
                   <h2 className="text-2xl font-black sm:text-3xl">
                     {selectedMovie.title}
                   </h2>
+                  {selectedMovie.originalTitle && selectedMovie.originalTitle !== selectedMovie.title && (
+                    <p className="mt-2 text-sm text-gray-400">{selectedMovie.originalTitle}</p>
+                  )}
 
                   <p className="mt-3 text-sm text-gray-300">
                     {selectedMovie.year ? `${selectedMovie.year} · ` : ""}{selectedMovie.type} ·{" "}
@@ -504,6 +516,22 @@ export default function Home() {
                     {selectedMovie.language}
                   </p>
                 </div>
+                {selectedMovie.originalLanguage && (
+                  <div>
+                    <p className="text-xs uppercase tracking-wider text-gray-500">
+                      {bn ? "মূল ভাষা" : "Original Language"}
+                    </p>
+                    <p className="mt-1 font-semibold">{selectedMovie.originalLanguage}</p>
+                  </div>
+                )}
+                {selectedMovie.originCountries.length > 0 && (
+                  <div>
+                    <p className="text-xs uppercase tracking-wider text-gray-500">
+                      {bn ? "উৎপত্তির দেশ" : "Country of Origin"}
+                    </p>
+                    <p className="mt-1 font-semibold">{selectedMovie.originCountries.join(", ")}</p>
+                  </div>
+                )}
 
                 {selectedMovie.runtime && (
                   <div>
