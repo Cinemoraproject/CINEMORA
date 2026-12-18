@@ -58,6 +58,9 @@ type Movie = {
   posterAttribution: string;
   posterSourceUrl: string;
   posterLicense: string;
+  backdropAttribution: string;
+  backdropSourceUrl: string;
+  backdropLicense: string;
   seasons?: Season[];
 };
 
@@ -158,6 +161,9 @@ export default function Home() {
           posterAttribution: posterAsset?.attribution_text || "",
           posterSourceUrl: posterAsset?.source_page_url || "",
           posterLicense: posterAsset?.license_code || "",
+          backdropAttribution: backdropAsset?.attribution_text || "",
+          backdropSourceUrl: backdropAsset?.source_page_url || "",
+          backdropLicense: backdropAsset?.license_code || "",
           seasons: [],
         });
         });
@@ -479,6 +485,12 @@ export default function Home() {
 
                   <h3 className="text-lg font-bold">{movie.title}</h3>
 
+                  {movie.posterAttribution && (
+                    <p className="mt-1 line-clamp-2 text-[10px] leading-4 text-gray-500">
+                      {movie.posterAttribution}{movie.posterLicense ? ` · ${movie.posterLicense}` : ""}
+                    </p>
+                  )}
+
                   <p className="mt-2 text-sm text-gray-400">
                     {movie.year ? `${movie.year} · ` : ""}{movie.type} · {movie.genre}
                   </p>
@@ -600,6 +612,14 @@ export default function Home() {
                     <p className="mt-1 font-semibold">{selectedMovie.originalLanguage}</p>
                   </div>
                 )}
+                {selectedMovie.spokenLanguages.length > 0 && (
+                  <div className="sm:col-span-2">
+                    <p className="text-xs uppercase tracking-wider text-gray-500">
+                      {bn ? "যেসব ভাষায় কথা বলা হয়" : "Languages Spoken"}
+                    </p>
+                    <p className="mt-1 font-semibold">{selectedMovie.spokenLanguages.join(", ")}</p>
+                  </div>
+                )}
                 {selectedMovie.originCountries.length > 0 && (
                   <div>
                     <p className="text-xs uppercase tracking-wider text-gray-500">
@@ -633,6 +653,25 @@ export default function Home() {
                   </div>
                 )}
               </div>
+
+              {(selectedMovie.backdropAttribution || selectedMovie.posterAttribution) && (
+                <div className="mt-3 space-y-1 text-xs text-gray-500">
+                  {selectedMovie.backdropAttribution && (
+                    <p>
+                      {bn ? "ব্যাকড্রপ ক্রেডিট" : "Backdrop credit"}: {selectedMovie.backdropAttribution}
+                      {selectedMovie.backdropLicense ? ` · ${selectedMovie.backdropLicense}` : ""}
+                      {selectedMovie.backdropSourceUrl && <> · <a href={selectedMovie.backdropSourceUrl} target="_blank" rel="noopener noreferrer" className="underline hover:text-red-300">{bn ? "উৎস" : "Source"}</a></>}
+                    </p>
+                  )}
+                  {selectedMovie.posterAttribution && (
+                    <p>
+                      {bn ? "পোস্টার ক্রেডিট" : "Poster credit"}: {selectedMovie.posterAttribution}
+                      {selectedMovie.posterLicense ? ` · ${selectedMovie.posterLicense}` : ""}
+                      {selectedMovie.posterSourceUrl && <> · <a href={selectedMovie.posterSourceUrl} target="_blank" rel="noopener noreferrer" className="underline hover:text-red-300">{bn ? "উৎস" : "Source"}</a></>}
+                    </p>
+                  )}
+                </div>
+              )}
 
               {selectedMovie.cast.length > 0 && (
                 <div className="mt-7">
