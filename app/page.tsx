@@ -50,6 +50,10 @@ type Movie = {
   originalTitle: string;
   originalLanguage: string;
   originCountries: string[];
+  metadataSource: string;
+  metadataSourceUrl: string;
+  metadataLicense: string;
+  metadataAttribution: string;
   seasons?: Season[];
 };
 
@@ -124,6 +128,10 @@ export default function Home() {
           originalTitle: item.original_title || "",
           originalLanguage: item.original_language || "",
           originCountries: item.origin_country_codes || [],
+          metadataSource: item.metadata_source || "",
+          metadataSourceUrl: item.metadata_source_url || "",
+          metadataLicense: item.metadata_license || "",
+          metadataAttribution: item.metadata_attribution || "",
           seasons: [],
         }));
 
@@ -703,6 +711,26 @@ export default function Home() {
                         </div>
                       )}
                     </>
+                  )}
+                </div>
+              )}
+
+              {(selectedMovie.metadataSource || selectedMovie.metadataSourceUrl || selectedMovie.metadataAttribution) && (
+                <div className="mt-7 rounded-xl border border-white/10 bg-white/5 p-4">
+                  <h3 className="mb-2 text-sm font-bold uppercase tracking-wider text-gray-400">
+                    {bn ? "তথ্যসূত্র ও লাইসেন্স" : "Metadata Source & License"}
+                  </h3>
+                  <p className="text-sm text-gray-200">
+                    {selectedMovie.metadataSource || "Metadata provider"}
+                    {selectedMovie.metadataLicense ? ` · ${selectedMovie.metadataLicense}` : ""}
+                  </p>
+                  {selectedMovie.metadataAttribution && (
+                    <p className="mt-2 text-sm text-gray-400">{selectedMovie.metadataAttribution}</p>
+                  )}
+                  {selectedMovie.metadataSourceUrl && (
+                    <a href={selectedMovie.metadataSourceUrl} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex text-sm font-semibold text-red-300 underline underline-offset-4">
+                      {bn ? "মূল তথ্যসূত্র দেখুন" : "View source record"}
+                    </a>
                   )}
                 </div>
               )}
