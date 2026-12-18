@@ -124,8 +124,8 @@ export default function Home() {
         const formattedMovies: Movie[] = data.map((item) => {
           const posterAssets = assets.filter((asset) => asset.content_id === item.id && asset.asset_type === "poster");
           const backdropAssets = assets.filter((asset) => asset.content_id === item.id && asset.asset_type === "backdrop");
-          const posterAsset = posterAssets.find((asset) => asset.is_primary) || posterAssets[0];
-          const backdropAsset = backdropAssets.find((asset) => asset.is_primary) || backdropAssets[0];
+          const posterAsset = posterAssets.find((asset) => asset.is_primary);
+          const backdropAsset = backdropAssets.find((asset) => asset.is_primary);
           return ({
           id: item.id,
           title: item.title || "Untitled",
