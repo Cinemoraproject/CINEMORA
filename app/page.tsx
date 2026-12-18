@@ -635,6 +635,17 @@ export default function Home() {
                                           <span>{episode.release_date}</span>
                                         )}
                                       </div>
+
+                                      {episode.trailer_url && (
+                                        <a
+                                          href={episode.trailer_url}
+                                          target="_blank"
+                                          rel="noopener noreferrer"
+                                          className="mt-4 inline-flex rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-red-700"
+                                        >
+                                          {bn ? "এপিসোড ট্রেলার দেখুন" : "Watch Episode Trailer"}
+                                        </a>
+                                      )}
                                     </div>
                                   </div>
                                 )
