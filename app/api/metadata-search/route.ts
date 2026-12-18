@@ -40,9 +40,10 @@ function claimText(entity: any, property: string): string {
 }
 
 function entityLabel(entity: any): string {
-  return entity?.labels?.en?.value
-    || entity?.labels?.bn?.value
-    || Object.values(entity?.labels || {})[0]?.value
+  const labels = (entity?.labels || {}) as Record<string, { value?: string }>;
+  return labels.en?.value
+    || labels.bn?.value
+    || Object.values(labels)[0]?.value
     || "";
 }
 
