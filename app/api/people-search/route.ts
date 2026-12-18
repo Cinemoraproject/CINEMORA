@@ -65,7 +65,7 @@ export async function GET(request: NextRequest) {
       if (!entity || entity.missing !== undefined) {
         return NextResponse.json({ success: false, error: "Wikidata person not found." }, { status: 404 });
       }
-      const labels = entity.labels || {};
+      const labels = (entity.labels || {}) as Record<string, { value?: string }>;
       const name = labels.en?.value || labels.bn?.value || Object.values(labels)[0]?.value || id;
       const description = entity.descriptions?.en?.value || entity.descriptions?.bn?.value || "";
       const imageFile = claimValue(entity, "P18");
