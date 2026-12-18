@@ -6,7 +6,7 @@ import { createClient } from "../lib/supabase/client";
 type ProviderCandidate = { provider_id: string; title: string; description?: string; format?: string; type?: string; genres?: string[]; source_url?: string; };
 
 type SavedProviderMetadata = {
-  provider: "anilist" | "tvmaze";
+  provider: "tvmaze";
   title?: string;
   description?: string;
   license?: string;
@@ -19,7 +19,7 @@ type SavedProviderMetadata = {
 
 function getSavedProviderMetadata(value: Record<string, unknown> | null): SavedProviderMetadata[] {
   if (!value) return [];
-  return (["anilist", "tvmaze"] as const).flatMap((provider) => {
+  return (["tvmaze"] as const).flatMap((provider) => {
     const record = value[provider];
     if (!record || typeof record !== "object" || Array.isArray(record)) return [];
     return [{ provider, ...(record as Omit<SavedProviderMetadata, "provider">) }];
@@ -53,7 +53,6 @@ export default function DiscoveryManager() {
   const [message, setMessage] = useState("");
   const [filter, setFilter] = useState<"new" | "ignored">("new");
   const [metadataTargetId, setMetadataTargetId] = useState("");
-  const [metadataProvider, setMetadataProvider] = useState<"tvmaze">("tvmaze");
   const [metadataQuery, setMetadataQuery] = useState("");
   const [metadataCandidates, setMetadataCandidates] = useState<ProviderCandidate[]>([]);
 
