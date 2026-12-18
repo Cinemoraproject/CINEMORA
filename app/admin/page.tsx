@@ -272,25 +272,41 @@ export default function AdminDashboard() {
       for (const asset of artworkCandidates) {
         const { data: existingAsset, error: lookupError } = await supabase
           .from("content_assets")
-          .select("id")
+          .select("id, review_status")
           .eq("content_id", contentId)
           .eq("asset_type", asset.asset_type)
           .eq("asset_url", asset.asset_url)
+          .limit(1)
           .maybeSingle();
         if (lookupError) {
           artworkErrors.push(lookupError.message);
           continue;
         }
-        if (!existingAsset) {
-          const { error: insertAssetError } = await supabase.from("content_assets").insert({
-            content_id: contentId,
-            ...asset,
-            source_provider: "Admin supplied URL",
-            review_status: "pending",
-            is_primary: true,
-          });
-          if (insertAssetError) artworkErrors.push(insertAssetError.message);
+        if (existingAsset) {
+          const { error: primaryError } = await supabase
+            .from("content_assets")
+            .update({ is_primary: true, updated_at: new Date().toISOString() })
+            .eq("id", existingAsset.id);
+          if (primaryError) artworkErrors.push(primaryError.message);
+          continue;
         }
+
+        const { error: clearPrimaryError } = await supabase
+          .from("content_assets")
+          .update({ is_primary: false, updated_at: new Date().toISOString() })
+          .eq("content_id", contentId)
+          .eq("asset_type", asset.asset_type)
+          .eq("is_primary", true);
+        if (clearPrimaryError) artworkErrors.push(clearPrimaryError.message);
+
+        const { error: insertAssetError } = await supabase.from("content_assets").insert({
+          content_id: contentId,
+          ...asset,
+          source_provider: "Admin supplied URL",
+          review_status: "pending",
+          is_primary: true,
+        });
+        if (insertAssetError) artworkErrors.push(insertAssetError.message);
       }
 
       setMessage(
