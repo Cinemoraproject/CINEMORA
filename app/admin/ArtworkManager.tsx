@@ -138,6 +138,43 @@ export default function ArtworkManager() {
     setSaving(false);
   }
 
+  async function queueExistingAssets() {
+    setSaving(true);
+    setMessage("");
+    const { data: catalog, error: catalogError } = await supabase
+      .from("contents")
+      .select("id, poster_url, backdrop_url");
+    if (catalogError) {
+      setMessage(catalogError.message);
+      setSaving(false);
+      return;
+    }
+    const { data: existing, error: existingError } = await supabase
+      .from("content_assets")
+      .select("content_id, asset_type, asset_url");
+    if (existingError) {
+      setMessage(existingError.message);
+      setSaving(false);
+      return;
+    }
+    const known = new Set((existing || []).map((item) => `${item.content_id}:${item.asset_type}:${item.asset_url}`));
+    const rows = (catalog || []).flatMap((item) => [
+      item.poster_url ? { content_id: item.id, asset_type: "poster", asset_url: item.poster_url } : null,
+      item.backdrop_url ? { content_id: item.id, asset_type: "backdrop", asset_url: item.backdrop_url } : null,
+    ]).filter((item): item is { content_id: string; asset_type: string; asset_url: string } => !!item)
+      .filter((item) => !known.has(`${item.content_id}:${item.asset_type}:${item.asset_url}`))
+      .map((item) => ({ ...item, source_provider: "Legacy catalog field", review_status: "pending", is_primary: true }));
+    if (!rows.length) {
+      setMessage("No unreviewed legacy poster or backdrop URLs found.");
+      setSaving(false);
+      return;
+    }
+    const { error } = await supabase.from("content_assets").insert(rows);
+    setMessage(error ? error.message : `${rows.length} artwork item(s) added to the license review queue.`);
+    if (!error) await load();
+    setSaving(false);
+  }
+
   async function setReviewStatus(asset: Asset, status: "approved" | "rejected") {
     if (status === "approved") {
       if (!asset.source_page_url || !asset.creator_name || !asset.license_code || !asset.license_url || !asset.attribution_text) {
@@ -168,6 +205,9 @@ export default function ArtworkManager() {
         <p className="mt-1 text-sm text-gray-400">
           Every poster, backdrop, still or logo must have its own source, creator, license and attribution. Only approved assets for published titles are visible publicly.
         </p>
+        <button type="button" onClick={queueExistingAssets} disabled={saving} className="mt-3 rounded-lg border border-white/20 px-4 py-2 text-sm font-semibold disabled:opacity-50">
+          {saving ? "Checking..." : "Queue existing poster/backdrop URLs for review"}
+        </button>
       </section>
 
       <form onSubmit={saveAsset} className="space-y-4 rounded-xl border border-white/10 bg-white/5 p-4">
