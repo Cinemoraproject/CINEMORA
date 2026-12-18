@@ -88,6 +88,7 @@ export default function AdminDashboard() {
   const [message, setMessage] = useState("");
   const [search, setSearch] = useState("");
   const [castCredits, setCastCredits] = useState<CastCreditDraft[]>([]);
+  const [castCreditsReady, setCastCreditsReady] = useState(true);
 
   const supabase = createClient();
 
@@ -269,6 +270,10 @@ export default function AdminDashboard() {
       const contentId = result.data.id;
       const castErrors: string[] = [];
       const linkedPersonIds: string[] = [];
+      if (!castCreditsReady && editingId) {
+        castErrors.push("Existing actor credits could not be loaded; existing links were left unchanged.");
+      }
+      if (castCreditsReady) {
       for (let index = 0; index < castCredits.length; index += 1) {
         const credit = castCredits[index];
         const { data: existingPerson, error: personLookupError } = await supabase
@@ -328,6 +333,7 @@ export default function AdminDashboard() {
         const { error: removeError } = await removeCredits;
         if (removeError) castErrors.push(removeError.message);
       }
+      }
       const artworkCandidates = [
         form.poster.trim() ? { asset_type: "poster", asset_url: form.poster.trim() } : null,
         form.backdrop.trim() ? { asset_type: "backdrop", asset_url: form.backdrop.trim() } : null,
@@ -386,6 +392,7 @@ export default function AdminDashboard() {
 
       setForm(emptyForm);
       setCastCredits([]);
+      setCastCreditsReady(true);
       setEditingId(null);
       setActiveTab("Movies");
       await loadContents();
@@ -395,6 +402,7 @@ export default function AdminDashboard() {
   }
 
   async function editContent(item: Content) {
+    setCastCreditsReady(false);
     setForm({
       title: item.title || "",
       type: item.content_type || "Movie",
@@ -421,13 +429,13 @@ export default function AdminDashboard() {
       metadataAttribution: item.metadata_attribution || "",
     });
 
-    const { data: existingCredits } = await supabase
+    const { data: existingCredits, error: existingCreditsError } = await supabase
       .from("content_cast")
       .select("character_name, credit_order, person:people!inner(id, wikidata_id, name, description, birth_date, metadata_source_url, profile_image_url, profile_image_source_url, profile_image_license, profile_image_attribution)")
       .eq("content_id", item.id)
       .eq("role_type", "actor")
       .order("credit_order", { ascending: true });
-    setCastCredits((existingCredits || []).flatMap((row: any) => {
+    if (existingCreditsError) {\n      setMessage("Could not load existing actor credits. They will be preserved unless the cast list can be loaded.");\n    } else {\n    setCastCreditsReady(true);\n    setCastCredits((existingCredits || []).flatMap((row: any) => {
       const person = Array.isArray(row.person) ? row.person[0] : row.person;
       if (!person) return [];
       return [{
@@ -442,8 +450,7 @@ export default function AdminDashboard() {
         profileImageAttribution: person.profile_image_attribution || null,
         characterName: row.character_name || "",
       }];
-    }));
-    setEditingId(item.id);
+    }));\n    }\n    setEditingId(item.id);
     setActiveTab("Add Content");
     setMessage("");
   }
@@ -553,6 +560,7 @@ const menu = [
                   if (item === "Add Content") {
                     setForm(emptyForm);
                     setCastCredits([]);
+                    setCastCreditsReady(true);
                     setEditingId(null);
                   }
                 }}
@@ -619,6 +627,7 @@ const menu = [
                 onClick={() => {
                   setForm(emptyForm);
                   setCastCredits([]);
+                  setCastCreditsReady(true);
                   setEditingId(null);
                   setActiveTab("Add Content");
                 }}
