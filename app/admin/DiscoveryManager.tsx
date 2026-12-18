@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { createClient } from "../lib/supabase/client";
 
 type DiscoveryItem = {
@@ -23,7 +23,7 @@ const panel = "rounded-xl border border-white/10 bg-white/5 p-4";
 const button = "rounded-lg border border-white/15 px-4 py-2 text-sm font-semibold transition hover:border-red-500 disabled:cursor-not-allowed disabled:opacity-50";
 
 export default function DiscoveryManager() {
-  const supabase = createClient();
+  const supabase = useMemo(() => createClient(), []);
   const [items, setItems] = useState<DiscoveryItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState("");
