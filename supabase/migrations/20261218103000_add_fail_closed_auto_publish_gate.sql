@@ -156,15 +156,78 @@ create trigger contents_auto_publish_audit
 after insert or update on public.contents
 for each row execute function public.cinemora_record_auto_publish();
 
-create or replace function public.cinemora_recheck_content_after_artwork_approval()
+-- Any change to approved artwork identity or license evidence invalidates its approval.
+create or replace function public.cinemora_reset_artwork_approval_on_change()
 returns trigger
 language plpgsql
 security invoker
 set search_path = public, pg_temp
 as $$
 begin
+  if old.review_status = 'approved'
+     and (
+       old.content_id is distinct from new.content_id
+       or old.asset_type is distinct from new.asset_type
+       or old.asset_url is distinct from new.asset_url
+       or old.source_page_url is distinct from new.source_page_url
+       or old.creator_name is distinct from new.creator_name
+       or old.license_code is distinct from new.license_code
+       or old.license_url is distinct from new.license_url
+       or old.attribution_text is distinct from new.attribution_text
+     ) then
+    new.review_status := 'pending';
+  end if;
+  return new;
+end;
+$$;
+
+create trigger content_assets_reset_approval_on_change
+before update on public.content_assets
+for each row execute function public.cinemora_reset_artwork_approval_on_change();
+
+create or replace function public.cinemora_recheck_content_after_artwork_change()
+returns trigger
+language plpgsql
+security invoker
+set search_path = public, pg_temp
+as $$
+begin
+  if tg_op = 'UPDATE'
+     and old.review_status = 'approved'
+     and (
+       new.review_status is distinct from 'approved'
+       or old.is_primary is distinct from new.is_primary
+       or old.asset_type is distinct from new.asset_type
+       or old.content_id is distinct from new.content_id
+     ) then
+    -- If the last approved primary poster loses approval, remove the title from public view.
+    if old.asset_type = 'poster' and old.is_primary = true
+       and not exists (
+         select 1 from public.content_assets a
+          where a.content_id = old.content_id
+            and a.asset_type = 'poster'
+            and a.is_primary = true
+            and a.review_status = 'approved'
+            and length(trim(coalesce(a.source_page_url, ''))) > 0
+            and length(trim(coalesce(a.creator_name, ''))) > 0
+            and length(trim(coalesce(a.license_code, ''))) > 0
+            and length(trim(coalesce(a.license_url, ''))) > 0
+            and length(trim(coalesce(a.attribution_text, ''))) > 0
+       ) then
+      update public.contents
+         set status = 'pending', updated_at = now()
+       where id = old.content_id and status = 'published';
+    end if;
+  end if;
+
   if new.review_status = 'approved'
-     and (tg_op = 'INSERT' or old.review_status is distinct from 'approved') then
+     and new.asset_type = 'poster'
+     and new.is_primary = true
+     and length(trim(coalesce(new.source_page_url, ''))) > 0
+     and length(trim(coalesce(new.creator_name, ''))) > 0
+     and length(trim(coalesce(new.license_code, ''))) > 0
+     and length(trim(coalesce(new.license_url, ''))) > 0
+     and length(trim(coalesce(new.attribution_text, ''))) > 0 then
     update public.contents
        set updated_at = now()
      where id = new.content_id
@@ -172,13 +235,14 @@ begin
        and auto_publish_candidate = true
        and auto_publish_hold = false;
   end if;
+
   return new;
 end;
 $$;
 
 create trigger content_assets_auto_publish_recheck
-after insert or update of review_status on public.content_assets
-for each row execute function public.cinemora_recheck_content_after_artwork_approval();
+after insert or update on public.content_assets
+for each row execute function public.cinemora_recheck_content_after_artwork_change();
 
 create or replace function public.cinemora_process_waiting_auto_publish()
 returns trigger
