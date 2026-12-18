@@ -865,6 +865,12 @@ export default function Home() {
                 </div>
               )}
 
+              <div className="mt-8">
+                <a href={`/watch/${selectedMovie.id}`} className="inline-flex items-center rounded-lg bg-red-600 px-6 py-3 font-bold text-white transition hover:bg-red-700">
+                  {bn ? "CINEMORA-তে দেখুন" : "Watch on CINEMORA"}
+                </a>
+              </div>
+
               {selectedMovie.trailerUrl && (
                 <div className="mt-8">
                   <h3 className="mb-3 text-xl font-bold">
