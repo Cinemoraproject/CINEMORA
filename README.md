@@ -87,7 +87,7 @@ The admin candidate pipeline is designed for verified catalog candidates. A prod
 
 ## Database and migrations
 
-The `supabase/migrations` directory contains incremental hardening migrations applied to the existing project. It is not yet a complete bootstrap schema for creating a fresh CINEMORA database from zero. Do not apply these incremental migrations to a blank project without first adding the baseline schema and setup migrations.
+The `supabase/migrations` directory contains incremental hardening migrations applied to the existing project. A separate `supabase/bootstrap/001_core_schema.sql` script now provides the baseline schema for a brand-new Supabase project. It is a fresh-project setup script only and must never be run against the existing production database.
 
 The `supabase/functions` directory mirrors the deployed Edge Function source. Required secrets belong in Supabase Edge Function secrets, never in Git.
 
