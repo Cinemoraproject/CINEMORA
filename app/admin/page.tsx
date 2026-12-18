@@ -136,7 +136,7 @@ export default function AdminDashboard() {
     const title = form.title.trim();
     const year = form.year ? Number(form.year) : null;
     const rating = form.rating ? Number(form.rating) : null;
-    const imageAndTrailerUrls = [form.poster, form.backdrop, form.trailer].filter(Boolean);
+    const imageAndTrailerUrls = [form.poster, form.backdrop, form.trailer, form.metadataSourceUrl].filter(Boolean);
     const hasInvalidUrl = imageAndTrailerUrls.some((value) => {
       try {
         const url = new URL(value);
@@ -162,7 +162,18 @@ export default function AdminDashboard() {
     }
 
     if (hasInvalidUrl) {
-      setMessage("Poster, backdrop, and trailer links must use a valid HTTP or HTTPS URL.");
+      setMessage("Poster, backdrop, trailer, and metadata source links must use a valid HTTP or HTTPS URL.");
+      return;
+    }
+
+    const countryCodes = form.originCountries.split(",").map((code) => code.trim()).filter(Boolean);
+    const languageCodes = form.spokenLanguages.split(",").map((code) => code.trim()).filter(Boolean);
+    if (countryCodes.some((code) => !/^[A-Za-z]{2}$/.test(code))) {
+      setMessage("Country of origin must use two-letter ISO country codes, for example JP, KR, IN.");
+      return;
+    }
+    if (languageCodes.some((code) => !/^[A-Za-z]{2,3}$/.test(code))) {
+      setMessage("Spoken languages must use two- or three-letter ISO language codes, for example ja, ko, en.");
       return;
     }
 
@@ -200,7 +211,7 @@ export default function AdminDashboard() {
       metadata_source_url: form.metadataSourceUrl.trim() || null,
       metadata_license: form.metadataLicense.trim() || null,
       metadata_attribution: form.metadataAttribution.trim() || null,
-      metadata_retrieved_at: form.metadataSourceUrl.trim() ? new Date().toISOString() : null,
+      metadata_retrieved_at: form.metadataSource.trim() || form.metadataSourceUrl.trim() ? new Date().toISOString() : null,
       updated_at: new Date().toISOString(),
     };
 
