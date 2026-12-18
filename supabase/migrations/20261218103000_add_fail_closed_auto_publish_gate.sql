@@ -11,7 +11,7 @@ alter table public.contents
 
 create table public.content_publish_audit (
   id uuid primary key default gen_random_uuid(),
-  content_id uuid not null references public.contents(id) on delete cascade,
+  content_id uuid references public.contents(id) on delete set null,
   event_type text not null check (event_type in ('auto_published')),
   confidence numeric not null,
   threshold numeric not null,
