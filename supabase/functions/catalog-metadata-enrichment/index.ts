@@ -156,8 +156,8 @@ Deno.serve(async (req: Request) => {
     const provider = body.provider === "anilist" || body.provider === "tvmaze" ? body.provider : "";
     if (!provider) return reply({ success: false, error: "provider must be anilist or tvmaze" }, 400);
     const action = body.action === undefined ? "search" : body.action;
-    if (action !== "search" && action !== "attach") {
-      return reply({ success: false, error: "action must be search or attach" }, 400);
+    if (action !== "search" && action !== "preview" && action !== "attach") {
+      return reply({ success: false, error: "action must be search, preview or attach" }, 400);
     }
 
     if (action === "search") {
