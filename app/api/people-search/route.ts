@@ -25,6 +25,12 @@ async function wikidata(params: Record<string, string>) {
   return response.json();
 }
 
+function claimIds(entity: any, property: string): string[] {
+  return (entity?.claims?.[property] || [])
+    .map((claim: any) => claim?.mainsnak?.datavalue?.value?.id)
+    .filter((value: unknown): value is string => typeof value === "string" && /^Q\\d+$/.test(value));
+}
+
 function claimValue(entity: any, property: string) {
   return entity?.claims?.[property]?.[0]?.mainsnak?.datavalue?.value;
 }
@@ -74,6 +80,8 @@ export async function GET(request: NextRequest) {
         birthDate: dateValue(entity, "P569"),
         deathDate: dateValue(entity, "P570"),
         imageFile: typeof imageFile === "string" ? imageFile : "",
+        isHuman: claimIds(entity, "P31").includes("Q5"),
+        occupations: claimIds(entity, "P106").slice(0, 8),
         sourceUrl: `https://www.wikidata.org/wiki/${id}`,
       }, { headers: { "Cache-Control": "private, max-age=300" } });
     }
