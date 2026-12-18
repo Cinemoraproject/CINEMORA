@@ -15,6 +15,7 @@ const providers = [
   { value: "youtube", label: "YouTube" },
   { value: "vimeo", label: "Vimeo" },
   { value: "internet_archive", label: "Internet Archive" },
+  { value: "other_approved", label: "Direct MP4 (authorized host)" },
 ];
 
 function allowedEmbed(provider: string, value: string) {
@@ -24,6 +25,7 @@ function allowedEmbed(provider: string, value: string) {
     if (provider === "youtube") return ["www.youtube.com", "youtube.com", "www.youtube-nocookie.com"].includes(url.hostname) && url.pathname.startsWith("/embed/");
     if (provider === "vimeo") return url.hostname === "player.vimeo.com" && url.pathname.startsWith("/video/");
     if (provider === "internet_archive") return url.hostname === "archive.org" && url.pathname.startsWith("/embed/");
+    if (provider === "other_approved") return url.pathname.toLowerCase().endsWith(".mp4");
     return false;
   } catch { return false; }
 }
@@ -69,7 +71,7 @@ export default function VideoSourcesPage() {
   async function addSource(event: React.FormEvent) {
     event.preventDefault();
     if (!contentId || !label.trim() || !permission || !allowedEmbed(provider, embedUrl)) {
-      setMessage("Choose a title, confirm you have permission, and enter a supported HTTPS embed URL.");
+      setMessage("Choose a title, confirm permission, and enter a supported HTTPS embed URL or direct MP4 URL.");
       return;
     }
     try {
@@ -108,14 +110,14 @@ export default function VideoSourcesPage() {
         {message && <p className="mb-5 rounded-lg border border-white/10 bg-white/5 p-3 text-sm text-gray-200">{message}</p>}
         <form onSubmit={addSource} className="mb-8 space-y-4 rounded-2xl border border-white/10 bg-white/5 p-5">
           <h2 className="text-xl font-bold">Add external player</h2>
-          <p className="text-sm text-gray-400">Only official HTTPS embed URLs from supported providers are accepted. A source stays private until approved.</p>
+          <p className="text-sm text-gray-400">Only HTTPS sources are accepted. Direct MP4 must be hosted by a provider that permits public playback. Every source stays private until approved.</p>
           <label className="block text-sm text-gray-300">Movie / Series<select className={inputClass} value={contentId} onChange={e => setContentId(e.target.value)} required><option value="">Choose a title</option>{contents.map(c => <option key={c.id} value={c.id}>{c.title} ({c.status})</option>)}</select></label>
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="block text-sm text-gray-300">Provider<select className={inputClass} value={provider} onChange={e => setProvider(e.target.value)}>{providers.map(p => <option key={p.value} value={p.value}>{p.label}</option>)}</select></label>
             <label className="block text-sm text-gray-300">Source label<input className={inputClass} value={label} onChange={e => setLabel(e.target.value)} placeholder="Official video / Public-domain film" required /></label>
           </div>
           <label className="block text-sm text-gray-300">Original source page URL<input className={inputClass} type="url" value={sourceUrl} onChange={e => setSourceUrl(e.target.value)} placeholder="https://…" required /></label>
-          <label className="block text-sm text-gray-300">Official embed URL<input className={inputClass} type="url" value={embedUrl} onChange={e => setEmbedUrl(e.target.value)} placeholder="https://www.youtube-nocookie.com/embed/VIDEO_ID" required /></label>
+          <label className="block text-sm text-gray-300">{provider === "other_approved" ? "Direct MP4 file URL" : "Official embed URL"}<input className={inputClass} type="url" value={embedUrl} onChange={e => setEmbedUrl(e.target.value)} placeholder={provider === "other_approved" ? "https://authorized-host.example/video.mp4" : "https://www.youtube-nocookie.com/embed/VIDEO_ID"} required /></label>
           <label className="flex items-start gap-3 text-sm text-gray-300"><input className="mt-1" type="checkbox" checked={permission} onChange={e => setPermission(e.target.checked)} />I confirm this video is authorized for embedding and public playback on CINEMORA.</label>
           <button disabled={busy} className="rounded-lg bg-red-600 px-5 py-3 font-bold hover:bg-red-700 disabled:opacity-50">{busy ? "Submitting…" : "Submit for approval"}</button>
         </form>
