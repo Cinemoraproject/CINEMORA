@@ -131,6 +131,7 @@ function mapTVmaze(show: any) {
     official_site: clean(show.officialSite, 500) || null,
     summary: clean(show.summary, 1200),
     network: clean(show.network?.name, 120) || clean(show.webChannel?.name, 120) || null,
+    origin_country_code: clean(show.network?.country?.code || show.webChannel?.country?.code, 2).toUpperCase() || null,
     source_url: clean(show.url, 500),
   };
 }
@@ -168,6 +169,19 @@ Deno.serve(async (req: Request) => {
     }
 
     const id = validId(body.provider_id);
+    if (!id) return reply({ success: false, error: "A numeric provider_id is required" }, 400);
+
+    if (action === "preview") {
+      const metadata = provider === "anilist" ? await getAniList(id) : await getTVmaze(id);
+      if (!metadata) return reply({ success: false, error: "Provider record not found" }, 404);
+      return reply({
+        success: true,
+        provider,
+        metadata,
+        note: "Preview only. Review the metadata and provider reuse terms before saving it in CINEMORA.",
+      });
+    }
+
     const discoveryId = typeof body.discovery_item_id === "string" ? body.discovery_item_id : "";
     if (!id || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(discoveryId)) {
       return reply({ success: false, error: "A numeric provider_id and valid discovery_item_id are required" }, 400);
