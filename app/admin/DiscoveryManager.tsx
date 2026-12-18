@@ -53,7 +53,7 @@ export default function DiscoveryManager() {
   const [message, setMessage] = useState("");
   const [filter, setFilter] = useState<"new" | "ignored">("new");
   const [metadataTargetId, setMetadataTargetId] = useState("");
-  const [metadataProvider, setMetadataProvider] = useState<"anilist" | "tvmaze">("anilist");
+  const [metadataProvider, setMetadataProvider] = useState<"tvmaze">("tvmaze");
   const [metadataQuery, setMetadataQuery] = useState("");
   const [metadataCandidates, setMetadataCandidates] = useState<ProviderCandidate[]>([]);
 
@@ -112,7 +112,7 @@ export default function DiscoveryManager() {
     setMessage("Searching provider metadata...");
     setMetadataCandidates([]);
     const { data, error } = await supabase.functions.invoke("catalog-metadata-enrichment", {
-      body: { provider: metadataProvider, action: "search", title: metadataQuery.trim() },
+      body: { provider: "tvmaze", action: "search", title: metadataQuery.trim() },
     });
     if (error || !data?.success) {
       setMessage(data?.error || error?.message || "Metadata search failed.");
@@ -128,7 +128,7 @@ export default function DiscoveryManager() {
     setMessage("Verifying and saving the selected provider record...");
     const { data, error } = await supabase.functions.invoke("catalog-metadata-enrichment", {
       body: {
-        provider: metadataProvider,
+        provider: "tvmaze",
         action: "attach",
         provider_id: candidate.provider_id,
         discovery_item_id: item.id,
@@ -244,10 +244,7 @@ export default function DiscoveryManager() {
                   <h5 className="font-semibold text-red-300">Verified metadata lookup</h5>
                   <p className="mt-1 text-xs text-gray-400">Search a provider, then manually choose the correct match. Metadata stays pending review; artwork is not imported.</p>
                   <div className="mt-3 grid gap-2 sm:grid-cols-[150px_1fr_auto]">
-                    <select value={metadataProvider} onChange={(event) => { setMetadataProvider(event.target.value as "anilist" | "tvmaze"); setMetadataCandidates([]); }} className="rounded-lg border border-white/10 bg-[#101522] p-3 text-sm">
-                      <option value="anilist">AniList · Anime</option>
-                      <option value="tvmaze">TVmaze · TV / Series</option>
-                    </select>
+                    <div className="rounded-lg border border-white/10 bg-[#101522] px-3 py-3 text-sm text-gray-300">TVmaze · TV / Series</div>
                     <input value={metadataQuery} onChange={(event) => setMetadataQuery(event.target.value)} maxLength={180} placeholder="Search title..." className="min-w-0 rounded-lg border border-white/10 bg-black/30 p-3 text-sm" />
                     <button type="button" className={button + " bg-red-600"} disabled={!!busy || metadataQuery.trim().length < 2} onClick={() => searchProviderMetadata(item)}>
                       {busy === "metadata-search" ? "Searching..." : "Search"}
@@ -269,7 +266,7 @@ export default function DiscoveryManager() {
                       ))}
                     </div>
                   )}
-                  <p className="mt-3 text-xs text-gray-500">TVmaze data is CC BY-SA and may require ShareAlike compatibility. AniList reuse terms must be reviewed. Neither provider supplies approved artwork through this tool.</p>
+                  <p className="mt-3 text-xs text-gray-500">TVmaze data is CC BY-SA and requires attribution and ShareAlike compatibility. Artwork is not imported through this tool.</p>
                 </div>
               )}
             </article>
