@@ -6,7 +6,7 @@ import { createClient } from "../lib/supabase/client";
 type SearchResult = { id: string; label: string; description: string; sourceUrl: string };
 type PersonDraft = {
   id: string; name: string; description: string; birthDate: string | null;
-  deathDate: string | null; imageFile: string; sourceUrl: string;
+  deathDate: string | null; imageFile: string; sourceUrl: string; isHuman: boolean; occupations: string[];
 };
 type CommonsResult = {
   title: string; imageUrl: string; sourcePageUrl: string; creator: string;
@@ -107,6 +107,7 @@ export default function PeopleManager() {
 
   async function savePerson() {
     if (!draft) return;
+    if (!draft.isHuman) { setMessage("This Wikidata item is not identified as a human person. Choose a verified actor/actress record."); return; }
     if (portrait && (!portrait.hasLicenseMetadata || !portrait.creator || !portrait.license ||
       !portrait.licenseUrl || !portrait.sourcePageUrl || !portrait.attributionText ||
       !validUrl(portrait.sourcePageUrl) || !validUrl(portrait.licenseUrl))) {
@@ -129,6 +130,7 @@ export default function PeopleManager() {
       setSaving(false); return;
     }
 
+    const notices: string[] = [];
     if (portrait) {
       const { error: assetError } = await supabase.from("person_assets").insert({
         person_id: person.id, asset_url: portrait.imageUrl, source_provider: "Wikimedia Commons",
@@ -136,7 +138,7 @@ export default function PeopleManager() {
         license_code: portrait.license, license_url: portrait.licenseUrl,
         attribution_text: portrait.attributionText, review_status: "pending", is_primary: true,
       });
-      if (assetError) setMessage(`Profile saved, but portrait was not queued: ${assetError.message}`);
+      if (assetError) notices.push(`Portrait was not queued: ${assetError.message}`);
     }
 
     if (contentId) {
@@ -144,10 +146,12 @@ export default function PeopleManager() {
         content_id: contentId, person_id: person.id,
         character_name: characterName.trim() || null, credit_order: order, role_type: "actor",
       });
-      if (creditError) setMessage(`Profile saved, but cast credit was not linked: ${creditError.message}`);
+      if (creditError) notices.push(`Cast credit was not linked: ${creditError.message}`);
     }
 
-    if (!message) setMessage("Person profile added to review. It is not public until an admin publishes it; the portrait remains pending separately.");
+    setMessage(notices.length
+      ? `Profile saved for review. ${notices.join(" ")}`
+      : "Person profile added to review. It is not public until an admin publishes it; the portrait remains pending separately.");
     setDraft(null); setPortrait(null); setCommonsResults([]); setContentId(""); setCharacterName(""); setCreditOrder("0");
     await load(); setSaving(false);
   }
@@ -197,7 +201,8 @@ export default function PeopleManager() {
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div><h4 className="text-xl font-bold">{draft.name}</h4><p className="text-xs text-gray-400">{draft.id} · Wikidata CC0</p>
               <p className="mt-2 max-w-2xl text-sm text-gray-300">{draft.description || "No biography description available."}</p>
-              <p className="mt-1 text-xs text-gray-500">{draft.birthDate || "Birth date not recorded"}{draft.deathDate ? ` – ${draft.deathDate}` : ""}</p></div>
+              <p className="mt-1 text-xs text-gray-500">{draft.birthDate || "Birth date not recorded"}{draft.deathDate ? ` – ${draft.deathDate}` : ""}</p>
+              <p className={`mt-2 text-xs ${draft.isHuman ? "text-green-300" : "text-amber-300"}`}>{draft.isHuman ? "Wikidata identifies this item as a human." : "Warning: Wikidata does not identify this item as a human person."}</p></div>
             <a href={draft.sourceUrl} target="_blank" rel="noopener noreferrer" className="text-xs text-red-300 underline">Verify source</a>
           </div>
           <form onSubmit={searchCommons} className="flex flex-col gap-2 sm:flex-row">
@@ -231,7 +236,7 @@ export default function PeopleManager() {
           <label className="block text-xs text-gray-400">Cast billing order
             <input type="number" min="0" value={creditOrder} onChange={(event) => setCreditOrder(event.target.value)} className="mt-1 w-full rounded-lg border border-white/10 bg-black/30 p-3 text-sm text-white" />
           </label>
-          <button type="button" onClick={savePerson} disabled={saving} className="w-full rounded-lg bg-red-600 py-3 font-bold disabled:opacity-50">{saving ? "Saving..." : "Add profile to review"}</button>
+          <button type="button" onClick={savePerson} disabled={saving || !draft.isHuman} className="w-full rounded-lg bg-red-600 py-3 font-bold disabled:opacity-50">{saving ? "Saving..." : "Add profile to review"}</button>
         </div>}
         {message && <p role="status" className="mt-4 text-sm text-gray-300">{message}</p>}
       </section>
