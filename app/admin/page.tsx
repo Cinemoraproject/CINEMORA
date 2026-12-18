@@ -2,6 +2,7 @@
 "use client";
 
 import SeriesManager from "./SeriesManager";
+import DiscoveryManager from "./DiscoveryManager";
 
 import { useEffect, useState } from "react";
 import { createClient } from "../lib/supabase/client";
@@ -295,6 +296,7 @@ const menu = [
   "Movies",
   "Series",
   "Series Manager",
+  "Discovery Review",
   "Pending Approval",
 ];
   
@@ -367,6 +369,8 @@ const menu = [
     }))}
   />
 )}
+
+          {activeTab === "Discovery Review" && <DiscoveryManager />}
           
 
           {activeTab === "Dashboard" && (
