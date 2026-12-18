@@ -75,10 +75,11 @@ export async function GET(request: NextRequest) {
 
       const linkedIds = Array.from(new Set([
         ...claimIds(entity, "P495", 10),
-        ...claimIds(entity, "P364", 5),
+        ...claimIds(entity, "P364", 1),
+        ...claimIds(entity, "P2936", 10),
         ...claimIds(entity, "P57", 10),
-        ...claimIds(entity, "P161", 20),
-        ...claimIds(entity, "P136", 20),
+        ...claimIds(entity, "P161", 15),
+        ...claimIds(entity, "P136", 10),
       ])).slice(0, 50);
       const linked = linkedIds.length
         ? await wikidataRequest({
@@ -102,6 +103,19 @@ export async function GET(request: NextRequest) {
         name: entityLabel(originalLanguageEntity),
         code: (claimText(originalLanguageEntity, "P218") || claimText(originalLanguageEntity, "P219")).toLowerCase(),
       };
+      const spokenLanguages = claimIds(entity, "P2936", 20)
+        .map((id) => {
+          const languageEntity = linkedEntities[id];
+          return {
+            id,
+            name: entityLabel(languageEntity),
+            code: (claimText(languageEntity, "P218") || claimText(languageEntity, "P219")).toLowerCase(),
+          };
+        })
+        .filter((language) => /^[a-z]{2,3}$/.test(language.code));
+      if (!spokenLanguages.length && /^[a-z]{2,3}$/.test(originalLanguage.code)) {
+        spokenLanguages.push(originalLanguage);
+      }
       const labels = (property: string) => claimIds(entity, property, 20)
         .map((id) => entityLabel(linkedEntities[id]))
         .filter(Boolean);
@@ -120,6 +134,7 @@ export async function GET(request: NextRequest) {
         releaseYear: yearMatch ? Number(yearMatch[1]) : null,
         countries: countries.filter((country) => country.code),
         originalLanguage,
+        spokenLanguages,
         directors: labels("P57"),
         cast: labels("P161"),
         genres: labels("P136"),
