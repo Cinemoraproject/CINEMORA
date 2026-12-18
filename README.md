@@ -1,31 +1,30 @@
 # CINEMORA — A World of Stories
 
-CINEMORA is a bilingual (English/Bangla) entertainment discovery website built with **Next.js 14**, **React 18**, and **Supabase**. Its goal is to help people discover movies, series, anime, dramas, TV shows, and documentaries from around the world.
+CINEMORA is a bilingual (English/Bangla) entertainment discovery and catalog platform built with **Next.js 14**, **React 18**, **TypeScript**, and **Supabase**. It is designed to help people discover movies, series, anime, dramas, TV shows, and documentaries from around the world.
 
-> CINEMORA is a discovery and catalog platform. Add only content metadata, artwork, trailers, and playback/provider links that you are authorized to use. The project does not grant rights to copyrighted films or series and should not host unauthorized copies.
+> CINEMORA is a discovery/catalog product. It may display metadata, artwork, trailers, and playback/provider links only where CINEMORA has the right to use them. It does not grant rights to copyrighted films or series and must not host or link to unauthorized copies.
 
 ## Current application
 
-The repository currently includes:
-
-- Dark, cinematic CINEMORA homepage and English/Bangla language toggle.
-- Supabase-backed public catalog for published titles.
-- Search and category filters: Movies, Series, Anime, Drama, TV Shows, and Documentary.
-- Content detail views with available metadata, artwork, and saved trailer links.
-- Admin sign-in and protected management area.
+- Dark cinematic CINEMORA homepage and English/Bangla interface toggle.
+- Supabase-backed public catalog showing published content only.
+- Search and category filters for Movies, Series, Anime, Drama, TV Shows, and Documentary.
+- Search across title, story, genre, director, cast, and language.
+- Content detail views with available metadata, poster/backdrop, cast, story, and trailer links.
+- Series detail views with published seasons and episodes.
+- Admin sign-in protected by Supabase Auth and the active CINEMORA admin registry.
 - Admin content creation, editing, publishing, unpublishing, and deletion.
-- Series management for seasons and episodes.
-- GitHub Actions build check for pull requests and pushes to `main`.
-
-The discovery automation has also been prototyped using Supabase Edge Functions and external RSS sources. Those function sources and their deployment configuration are not currently included in this Git repository, so they must be maintained separately.
+- Series season/episode management.
+- Supabase Edge Functions for RSS discovery, conservative news classification, and an admin-only candidate pipeline.
+- GitHub Actions production-build check and Vercel deployment previews.
 
 ## Technology
 
-- Next.js 14 (App Router)
-- React 18 and TypeScript
-- Supabase Auth, Postgres, and `@supabase/ssr`
+- Next.js App Router, React, TypeScript
+- Supabase Auth, Postgres, Row Level Security, and Edge Functions
+- `@supabase/ssr` and `@supabase/supabase-js`
 - Tailwind CSS
-- GitHub Actions and Vercel deployment previews
+- GitHub Actions and Vercel
 
 ## Run locally
 
@@ -33,27 +32,23 @@ The discovery automation has also been prototyped using Supabase Edge Functions 
 
 - Node.js 20 or later
 - npm
-- A Supabase project with the CINEMORA database schema and access policies configured
+- A Supabase project with the CINEMORA schema, Auth configuration, and policies
 
-### Environment variables
-
-Create a `.env.local` file in the project root:
+Create `.env.local` in the project root:
 
 ```env
 NEXT_PUBLIC_SUPABASE_URL=https://YOUR_PROJECT.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=YOUR_SUPABASE_ANON_OR_PUBLISHABLE_KEY
 ```
 
-Use the public/anonymous client key only. **Never put a Supabase service-role key or other secret in a `NEXT_PUBLIC_*` variable or commit secrets to Git.**
-
-### Install and start
+Use only the public/anonymous client key in browser-facing configuration. Never put a service-role key in a `NEXT_PUBLIC_*` variable or commit secrets.
 
 ```bash
 npm install
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000).
+Open http://localhost:3000.
 
 For a production build:
 
@@ -64,29 +59,53 @@ npm start
 
 ## Deployment
 
-The project is configured for a Next.js-compatible host such as Vercel. Configure the same Supabase public URL and anon/publishable key in the deployment environment. Keep production secrets in the host's secret/environment settings, not in source control.
+The project is configured for Vercel. Set the public Supabase URL and anon/publishable key in the Vercel environment settings for the required environments. Keep service-role and provider secrets in server-side/Supabase secret storage only.
 
-GitHub Actions runs the production build on pull requests and pushes to `main`. The CI workflow uses placeholder public Supabase values for compilation; a successful CI build does not replace testing against the real Supabase project.
+GitHub Actions runs a Next.js production build on pull requests and pushes to `main`. CI uses placeholder public Supabase values for compilation; a successful build is not a substitute for testing against the connected production Supabase project.
 
-## Metadata, artwork, and licensing direction
+## Metadata and provider policy
 
-CINEMORA is intended to use a provider-independent, multi-source metadata approach rather than relying on TMDB or IMDb. Potential sources include Wikidata, TVmaze, AniList, and Wikimedia Commons, subject to each provider's current terms, API limits, attribution rules, and image licenses. No provider should be treated as automatically free for every use.
+CINEMORA uses a provider-independent approach and must not assume that any API or image is free for unrestricted reuse.
 
-Before enabling a source, verify its licensing and attribution requirements and record the source where appropriate. Do not scrape or republish artwork without permission. Optional commercial metadata providers may be integrated later only when the required access and permissions are in place.
+- **Wikidata** may be used for factual metadata under its applicable open-data terms. Follow its query-service usage policies, identify CINEMORA with a descriptive User-Agent, and keep queries bounded.
+- **TVmaze** offers a public TV metadata API under CC BY-SA. Any use must provide attribution and comply with the ShareAlike requirements. Link back to the relevant TVmaze record where applicable.
+- **Wikimedia Commons** media must be reviewed item-by-item. Store the file's source page, creator, license, and required attribution; do not assume every image is public domain.
+- **AniList is not enabled.** Its current API terms restrict competing services of the same nature and prohibit hoarding/mass collection. CINEMORA must not integrate it without explicit permission from AniList.
+- TMDB/IMDb and other commercial providers may be added only after the required access and permissions are obtained.
 
-## Planned work — not yet represented as completed features
+Provider references:
+- Wikidata data access: https://www.wikidata.org/wiki/Help:Data_access
+- Wikidata query service policy: https://www.wikidata.org/wiki/Wikidata:SPARQL_query_service/API
+- TVmaze API and licensing: https://www.tvmaze.com/api
+- AniList API terms: https://docs.anilist.co/guide/terms-of-use
 
-- More complete multi-country and multilingual metadata coverage.
-- Provider-aware metadata import, deduplication, and review workflows.
-- Properly licensed artwork sourcing and attribution.
-- Production review of database migrations, Row Level Security policies, backups, and operational monitoring.
-- Legal pages and any required privacy, cookie, and content-reporting processes.
+## Discovery pipeline status
 
-The list above describes direction, not a claim that these capabilities are already implemented.
+The deployed RSS pipeline currently collects entertainment-industry articles from Variety Film, Variety TV, and Anime Corner. The classifier intentionally marks RSS articles as **news**, not verified catalog records. News items must not be published as movie/series records without matching them to a reliable metadata source and a human review.
+
+The admin candidate pipeline is designed for verified catalog candidates. A production-grade metadata-provider sync and a complete admin review UI are still planned work; the current RSS discovery prototype should not be described as automatic catalog population.
+
+## Database and migrations
+
+The `supabase/migrations` directory contains incremental hardening migrations applied to the existing project. It is not yet a complete bootstrap schema for creating a fresh CINEMORA database from zero. Do not apply these incremental migrations to a blank project without first adding the baseline schema and setup migrations.
+
+The `supabase/functions` directory mirrors the deployed Edge Function source. Required secrets belong in Supabase Edge Function secrets, never in Git.
+
+## Planned work — not yet completed
+
+- Production-grade provider search/import and duplicate matching for licensed metadata sources.
+- Admin discovery/review interface with provenance and attribution fields.
+- Country-of-origin and richer original-language discovery.
+- Explicit provider/source attribution on public detail pages.
+- Legal pages, contact/reporting process, and a reviewed privacy/cookie policy.
+- End-to-end runtime tests for Supabase Edge Functions and real production Auth/catalog flows.
+- Complete baseline database migrations and operational backup/restore runbook.
+
+These items are roadmap entries, not claims that the capabilities are already implemented.
 
 ## Security notes
 
-- Keep Supabase service-role keys and other secrets server-side only.
-- Preserve and test the admin authentication and database authorization policies.
-- Review third-party provider terms before importing or displaying their data.
+- Keep service-role keys and other secrets server-side only.
+- Preserve Row Level Security and admin-registry authorization.
 - Use only authorized trailer, playback, and external provider links.
+- Respect each metadata/image provider's terms, attribution, rate limits, and license conditions.
