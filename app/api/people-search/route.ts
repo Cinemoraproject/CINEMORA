@@ -66,8 +66,9 @@ export async function GET(request: NextRequest) {
         return NextResponse.json({ success: false, error: "Wikidata person not found." }, { status: 404 });
       }
       const labels = (entity.labels || {}) as Record<string, { value?: string }>;
+      const descriptions = (entity.descriptions || {}) as Record<string, { value?: string }>;
       const name = labels.en?.value || labels.bn?.value || Object.values(labels)[0]?.value || id;
-      const description = entity.descriptions?.en?.value || entity.descriptions?.bn?.value || "";
+      const description = descriptions.en?.value || descriptions.bn?.value || "";
       const imageFile = claimValue(entity, "P18");
       return NextResponse.json({
         success: true,
