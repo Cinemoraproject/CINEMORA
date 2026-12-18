@@ -177,6 +177,21 @@ export default function PeopleManager() {
     if (!error) await load();
   }
 
+  async function addCredit(person: PersonRow) {
+    if (!contentId) { setMessage("Choose a CINEMORA title before linking this person."); return; }
+    const order = Number(creditOrder);
+    if (!Number.isInteger(order) || order < 0) { setMessage("Credit order must be a non-negative whole number."); return; }
+    const { error } = await supabase.from("content_cast").insert({
+      content_id: contentId,
+      person_id: person.id,
+      character_name: characterName.trim() || null,
+      credit_order: order,
+      role_type: roleType,
+    });
+    setMessage(error?.code === "23505" ? "This person is already linked to that title for this credit type." : error ? error.message : `Cast credit linked to ${person.name}.`);
+    if (!error) { setContentId(""); setCharacterName(""); setCreditOrder("0"); setRoleType("actor"); }
+  }
+
   return (
     <div className="space-y-6">
       <section className="rounded-xl border border-white/10 bg-white/5 p-5">
@@ -268,6 +283,25 @@ export default function PeopleManager() {
                 {asset.review_status !== "rejected" && <button type="button" onClick={() => updatePortraitStatus(person, asset.id, "rejected")} className="rounded border border-red-500/40 px-3 py-1.5 text-xs">Reject portrait</button>}
                 {asset.source_page_url && <a href={asset.source_page_url} target="_blank" rel="noopener noreferrer" className="text-xs text-red-300 underline">Source</a>}
               </div>)}
+              <div className="mt-4 grid gap-2 border-t border-white/10 pt-3 sm:grid-cols-2">
+                <label className="text-xs text-gray-400">Add this person to a CINEMORA title
+                  <select value={contentId} onChange={(event) => setContentId(event.target.value)} className="mt-1 w-full rounded-lg border border-white/10 bg-[#101522] p-2 text-sm text-white">
+                    <option value="">Choose title...</option>{contents.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}
+                  </select>
+                </label>
+                <label className="text-xs text-gray-400">Character / role
+                  <input value={characterName} onChange={(event) => setCharacterName(event.target.value)} className="mt-1 w-full rounded-lg border border-white/10 bg-black/30 p-2 text-sm text-white" placeholder="Optional character name" />
+                </label>
+                <label className="text-xs text-gray-400">Credit type
+                  <select value={roleType} onChange={(event) => setRoleType(event.target.value as "actor" | "voice_actor")} className="mt-1 w-full rounded-lg border border-white/10 bg-[#101522] p-2 text-sm text-white">
+                    <option value="actor">Actor / Actress</option><option value="voice_actor">Voice actor</option>
+                  </select>
+                </label>
+                <label className="text-xs text-gray-400">Billing order
+                  <input type="number" min="0" value={creditOrder} onChange={(event) => setCreditOrder(event.target.value)} className="mt-1 w-full rounded-lg border border-white/10 bg-black/30 p-2 text-sm text-white" />
+                </label>
+                <button type="button" onClick={() => addCredit(person)} disabled={!contentId || saving} className="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold sm:col-span-2">Link person to selected title</button>
+              </div>
             </article>;
           })}</div>}
       </section>
