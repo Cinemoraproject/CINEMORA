@@ -31,7 +31,16 @@ type Category =
   | "TV Shows"
   | "Documentary";
 
-type CastCredit = {\n  id: string;\n  slug: string;\n  name: string;\n  characterName: string;\n  profileImageUrl: string;\n  profileImageAttribution: string;\n};\n\ntype Movie = {
+type CastCredit = {
+  id: string;
+  slug: string;
+  name: string;
+  characterName: string;
+  profileImageUrl: string;
+  profileImageAttribution: string;
+};
+
+type Movie = {
   id: string;
   title: string;
   year: number | null;
@@ -44,7 +53,8 @@ type CastCredit = {\n  id: string;\n  slug: string;\n  name: string;\n  characte
   story: string;
   trailerUrl: string;
   director: string;
-  cast: string[];\n  castCredits: CastCredit[];
+  cast: string[];
+  castCredits: CastCredit[];
   runtime?: string;
   language: string;
   originalTitle: string;
@@ -172,7 +182,8 @@ export default function Home() {
           story: item.story || "",
           trailerUrl: item.trailer_url || "",
           director: item.director || "Unknown",
-          cast: item.cast_members || [],\n          castCredits: creditsByContent.get(item.id) || [],
+          cast: item.cast_members || [],
+          castCredits: creditsByContent.get(item.id) || [],
           runtime: item.runtime || undefined,
           language: item.language || "English",
           originalTitle: item.original_title || "",
@@ -295,7 +306,8 @@ export default function Home() {
       movie.genre,
       movie.director,
       movie.language,
-      ...movie.cast,\n      ...movie.castCredits.map((credit) => credit.name),
+      ...movie.cast,
+      ...movie.castCredits.map((credit) => credit.name),
     ]
       .filter(Boolean)
       .join(" ")
