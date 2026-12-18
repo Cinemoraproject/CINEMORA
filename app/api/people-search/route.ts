@@ -54,7 +54,7 @@ function claimEntityIds(entity: any, property: string, limit = 12): string[] {
 }
 
 function label(entity: any): string {
-  const labels = entity?.labels || {};
+  const labels: Record<string, { value?: string }> = entity?.labels || {};
   return labels.en?.value || labels.bn?.value || Object.values(labels)[0]?.value || "";
 }
 
