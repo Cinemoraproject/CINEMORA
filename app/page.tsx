@@ -751,10 +751,11 @@ export default function Home() {
                         </a>
                       ))}
                     </div>
-                  ) : (
-                    <div className="flex flex-wrap gap-2">
-                      {selectedMovie.cast.map((person, index) => (
-                        <span key={`${person}-${index}`} className="rounded-full border border-white/10 bg-white/5 px-3 py-2 text-sm text-gray-200">{person}</span>
+                  ) : null}
+                  {selectedMovie.cast.filter((name) => !castProfiles.some((profile) => profile.name.trim().toLocaleLowerCase() === name.trim().toLocaleLowerCase())).length > 0 && (
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      {selectedMovie.cast.filter((name) => !castProfiles.some((profile) => profile.name.trim().toLocaleLowerCase() === name.trim().toLocaleLowerCase())).map((person, index) => (
+                        <span key={`${person}-legacy-${index}`} className="rounded-full border border-white/10 bg-white/5 px-3 py-2 text-sm text-gray-200">{person}</span>
                       ))}
                     </div>
                   )}
