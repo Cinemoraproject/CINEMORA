@@ -131,27 +131,16 @@ requires_metadata_verification: true
 }
 
 
-function decodeNumericEntity(_match: string, decimal?: string, hex?: string): string {
-const codePoint = decimal !== undefined
-? Number(decimal)
-: Number.parseInt(hex ?? "", 16);
-
-if (
-!Number.isInteger(codePoint) ||
-codePoint <= 0 ||
-codePoint > 0x10ffff ||
-(codePoint >= 0xd800 && codePoint <= 0xdfff)
-) {
-return " ";
-}
-
+function decodeNumericCodePoint(rawCode: string, radix: 10 | 16): string {
+const codePoint = Number.parseInt(rawCode, radix);
+if (!Number.isInteger(codePoint) || codePoint <= 0 || codePoint > 0x10ffff || (codePoint >= 0xd800 && codePoint <= 0xdfff)) return " ";
 return String.fromCodePoint(codePoint);
 }
 
 function cleanHtml(value: string) {
 return String(value || "")
-.replace(/&#(\d+);/g, decodeNumericEntity)
-.replace(/&#x([0-9a-f]+);/gi, decodeNumericEntity)
+.replace(/&#(\d+);/g, (_match, code) => decodeNumericCodePoint(code, 10))
+.replace(/&#x([0-9a-f]+);/gi, (_match, code) => decodeNumericCodePoint(code, 16))
 .replace(/&amp;/gi, "&")
 .replace(/&quot;/gi, '"')
 .replace(/&apos;|&#39;/gi, "'")
