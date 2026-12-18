@@ -190,7 +190,7 @@ export async function POST(request: NextRequest) {
       story: description,
       director: names("P57").join(", ") || null,
       cast_members: names("P161"),
-      language: originalLanguageEntity ? label(originalLanguageEntity) : "English",
+      language: originalLanguageEntity ? label(originalLanguageEntity) : "Unknown",
       original_title: originalTitle || title,
       original_language: originalLanguage,
       origin_country_codes: Array.from(new Set(countries)),
