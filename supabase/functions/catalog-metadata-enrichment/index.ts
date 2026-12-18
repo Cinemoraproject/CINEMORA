@@ -148,10 +148,16 @@ Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return reply({ success: false, error: "POST required" }, 405);
   try {
     const supabase = await requireAdmin(req);
-    const body = await req.json().catch(() => ({}));
+    const parsedBody = await req.json().catch(() => ({}));
+    const body = parsedBody && typeof parsedBody === "object" && !Array.isArray(parsedBody)
+      ? parsedBody as Record<string, unknown>
+      : {};
     const provider = body.provider === "anilist" || body.provider === "tvmaze" ? body.provider : "";
     if (!provider) return reply({ success: false, error: "provider must be anilist or tvmaze" }, 400);
-    const action = body.action === "attach" ? "attach" : "search";
+    const action = body.action === undefined ? "search" : body.action;
+    if (action !== "search" && action !== "attach") {
+      return reply({ success: false, error: "action must be search or attach" }, 400);
+    }
 
     if (action === "search") {
       const title = clean(body.title, 180);
@@ -198,9 +204,14 @@ Deno.serve(async (req: Request) => {
       auto_publish_allowed: false,
     };
     const existing = item.metadata_json && typeof item.metadata_json === "object" ? item.metadata_json : {};
-    const { error: saveError } = await supabase.from("discovered_items")
-      .update({ metadata_json: { ...existing, [provider]: saved } }).eq("id", discoveryId);
-    if (saveError) return reply({ success: false, error: "Could not save provider metadata", details: saveError.message }, 500);
+    const { data: updatedItem, error: saveError } = await supabase.from("discovered_items")
+      .update({ metadata_json: { ...existing, [provider]: saved } })
+      .eq("id", discoveryId)
+      .eq("status", "new")
+      .select("id")
+      .maybeSingle();
+    if (saveError) return reply({ success: false, error: "Could not save provider metadata" }, 500);
+    if (!updatedItem) return reply({ success: false, error: "Discovery item was reviewed or changed before metadata could be saved" }, 409);
     return reply({ success: true, discovery_item_id: discoveryId, provider, metadata: saved,
       note: "Saved for admin review only. No artwork or video was imported and nothing was published." });
   } catch (error) {
