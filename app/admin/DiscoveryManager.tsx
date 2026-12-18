@@ -5,6 +5,27 @@ import { createClient } from "../lib/supabase/client";
 
 type ProviderCandidate = { provider_id: string; title: string; description?: string; format?: string; type?: string; genres?: string[]; source_url?: string; };
 
+type SavedProviderMetadata = {
+  provider: "anilist" | "tvmaze";
+  title?: string;
+  description?: string;
+  license?: string;
+  attribution?: string;
+  license_review?: string;
+  source_url?: string;
+  review_status?: string;
+  requires_human_verification?: boolean;
+};
+
+function getSavedProviderMetadata(value: Record<string, unknown> | null): SavedProviderMetadata[] {
+  if (!value) return [];
+  return (["anilist", "tvmaze"] as const).flatMap((provider) => {
+    const record = value[provider];
+    if (!record || typeof record !== "object" || Array.isArray(record)) return [];
+    return [{ provider, ...(record as Omit<SavedProviderMetadata, "provider">) }];
+  });
+}
+
 type DiscoveryItem = {
   id: string;
   title: string;
@@ -183,6 +204,20 @@ export default function DiscoveryManager() {
                   <h4 className="mt-2 text-base font-bold">{item.title}</h4>
                   {item.description && <p className="mt-2 line-clamp-3 text-sm leading-6 text-gray-300">{item.description}</p>}
                   {item.filter_reason && <p className="mt-2 text-xs text-amber-300">{item.filter_reason}</p>}
+                  {getSavedProviderMetadata(item.metadata_json).map((record) => (
+                    <div key={record.provider} className="mt-3 rounded-lg border border-emerald-500/20 bg-emerald-500/5 p-3">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-xs font-bold uppercase text-emerald-300">{record.provider} metadata attached</span>
+                        <span className="text-xs text-gray-400">Review: {record.review_status || "pending"}</span>
+                      </div>
+                      <p className="mt-1 text-sm font-semibold">{record.title || "Provider record"}</p>
+                      {record.description && <p className="mt-1 line-clamp-3 text-xs text-gray-300">{record.description}</p>}
+                      <p className="mt-2 text-xs text-gray-400">License: {record.license || "Not specified"} · {record.attribution || "Attribution pending"}</p>
+                      {record.license_review && <p className="mt-1 text-xs text-amber-300">{record.license_review}</p>}
+                      {record.source_url && <a href={record.source_url} target="_blank" rel="noreferrer" className="mt-1 inline-block text-xs text-red-300 underline">Open provider source</a>}
+                      {record.requires_human_verification && <p className="mt-1 text-xs text-amber-300">Human verification required before catalog use.</p>}
+                    </div>
+                  ))}
                   <div className="mt-3 flex flex-wrap items-center gap-3">
                     {item.content_url && <a href={item.content_url} target="_blank" rel="noreferrer" className="text-sm font-semibold text-red-300 underline underline-offset-4">Open original article</a>}
                     <span className="text-xs text-gray-500">{new Date(item.discovered_at).toLocaleString()}</span>
