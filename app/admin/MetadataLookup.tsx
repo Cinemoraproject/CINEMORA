@@ -26,6 +26,7 @@ type SearchResult = {
 
 export default function MetadataLookup({ onImport }: { onImport: (draft: WikidataDraft) => void }) {
   const [query, setQuery] = useState("");
+  const [searchLanguage, setSearchLanguage] = useState("en");
   const [results, setResults] = useState<SearchResult[]>([]);
   const [loading, setLoading] = useState(false);
   const [selected, setSelected] = useState("");
@@ -38,7 +39,7 @@ export default function MetadataLookup({ onImport }: { onImport: (draft: Wikidat
     setMessage("");
     setResults([]);
     try {
-      const response = await fetch(`/api/metadata-search?q=${encodeURIComponent(query.trim())}`);
+      const response = await fetch(`/api/metadata-search?q=${encodeURIComponent(query.trim())}&lang=${searchLanguage}`);
       const data = await response.json();
       if (!response.ok || !data.success) throw new Error(data.error || "Wikidata search failed.");
       setResults(data.results || []);
@@ -85,6 +86,23 @@ export default function MetadataLookup({ onImport }: { onImport: (draft: Wikidat
           placeholder="Search a movie, series, anime or documentary..."
           className="min-w-0 flex-1 rounded-lg border border-white/10 bg-black/30 p-3"
         />
+        <select
+          aria-label="Wikidata search language"
+          value={searchLanguage}
+          onChange={(event) => setSearchLanguage(event.target.value)}
+          className="rounded-lg border border-white/10 bg-[#101522] px-3 py-3 text-sm"
+        >
+          <option value="en">English</option>
+          <option value="bn">বাংলা</option>
+          <option value="ja">日本語</option>
+          <option value="ko">한국어</option>
+          <option value="zh">中文</option>
+          <option value="hi">हिन्दी</option>
+          <option value="ar">العربية</option>
+          <option value="ru">Русский</option>
+          <option value="fr">Français</option>
+          <option value="es">Español</option>
+        </select>
         <button type="submit" disabled={loading || query.trim().length < 2} className="rounded-lg bg-red-600 px-5 py-3 font-semibold disabled:opacity-50">
           {loading ? "Searching..." : "Search Wikidata"}
         </button>
