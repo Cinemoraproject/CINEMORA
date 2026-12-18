@@ -131,22 +131,26 @@ requires_metadata_verification: true
 }
 
 
+function decodeNumericCodePoint(rawCode: string, radix: 10 | 16): string {
+const codePoint = Number.parseInt(rawCode, radix);
+if (!Number.isInteger(codePoint) || codePoint <= 0 || codePoint > 0x10ffff || (codePoint >= 0xd800 && codePoint <= 0xdfff)) return " ";
+return String.fromCodePoint(codePoint);
+}
+
 function cleanHtml(value: string) {
 return String(value || "")
-.replace(/&#(\d+);/g, (_, code) =>
-String.fromCodePoint(Number(code))
-)
-.replace(/&#x([0-9a-f]+);/gi, (_, code) =>
-String.fromCodePoint(parseInt(code, 16))
-)
-.replace(/&amp;/g, "&")
-.replace(/&quot;/g, '"')
-.replace(/&apos;/g, "'")
-.replace(/&lt;/g, "<")
-.replace(/&gt;/g, ">")
-.replace(/&nbsp;/g, " ")
+.replace(/&#(\d+);/g, (_match, code) => decodeNumericCodePoint(code, 10))
+.replace(/&#x([0-9a-f]+);/gi, (_match, code) => decodeNumericCodePoint(code, 16))
+.replace(/&amp;/gi, "&")
+.replace(/&quot;/gi, '"')
+.replace(/&apos;|&#39;/gi, "'")
+.replace(/&lt;/gi, "<")
+.replace(/&gt;/gi, ">")
+.replace(/&nbsp;/gi, " ")
+.replace(/<[^>]*>/g, " ")
 .replace(/\s+/g, " ")
-.trim();
+.trim()
+.slice(0, 5000);
 }                                   
 serve(async (req) => {
 if (req.method === "OPTIONS") {
@@ -260,13 +264,20 @@ for (const item of items || []) {
 try {
 
 
+const cleanedTitle = cleanHtml(item.title || "");
+const cleanedDescription = cleanHtml(item.description || "");
 const analysis = analyzeItemV2({
 ...item,
-title: cleanHtml(item.title || ""),
-description: cleanHtml(item.description || "")
-});                                                                                                                                                                                                                                                                                                                                                                                                                            const { error: updateError } = await supabase
+title: cleanedTitle,
+description: cleanedDescription,
+});
+const { error: updateError } = await supabase
 .from("discovered_items")
-.update(analysis)
+.update({
+title: cleanedTitle,
+description: cleanedDescription,
+...analysis,
+})
 .eq("id", item.id);
 
 if (updateError) {
@@ -276,7 +287,7 @@ throw updateError;
 processed++;
 
 results.push({
-title: item.title,
+title: cleanedTitle,
 classification: analysis.classification,
 topic: analysis.metadata_json.detected_topic,
 confidence: analysis.confidence_score,
