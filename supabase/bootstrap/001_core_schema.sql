@@ -135,6 +135,8 @@ create table public.discovered_items (
 create index contents_created_at_idx on public.contents (created_at desc);
 create index contents_status_idx on public.contents (status);
 create index contents_type_idx on public.contents (content_type);
+create index contents_origin_country_codes_gin_idx on public.contents using gin (origin_country_codes);
+create index contents_spoken_languages_gin_idx on public.contents using gin (spoken_languages);
 create unique index contents_external_source_unique
   on public.contents (metadata_source, external_id)
   where external_id is not null and metadata_source is not null;
