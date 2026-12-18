@@ -34,7 +34,10 @@ async function wikidataRequest(params: Record<string, string>) {
     headers: { "User-Agent": USER_AGENT, "Accept": "application/json" },
     signal: AbortSignal.timeout(12000),
   });
-  if (!response.ok) {\n    const retryAfter = response.headers.get("Retry-After");\n    throw new Error(`Wikidata returned HTTP ${response.status}${retryAfter ? `; retry after ${retryAfter}s` : ""}`);\n  }
+  if (!response.ok) {
+    const retryAfter = response.headers.get("Retry-After");
+    throw new Error(`Wikidata returned HTTP ${response.status}${retryAfter ? `; retry after ${retryAfter}s` : ""}`);
+  }
   return await response.json();
 }
 async function requireAdmin(req: Request) {
@@ -94,7 +97,8 @@ Deno.serve(async (req: Request) => {
     const { data: item, error: itemError } = await supabase
       .from("discovered_items").select("id,title,metadata_json,status").eq("id", discoveryId).maybeSingle();
     if (itemError) return reply({ success: false, error: "Could not read discovery item" }, 500);
-    if (!item) return reply({ success: false, error: "Discovery item not found" }, 404);\n    if (item.status !== "new") return reply({ success: false, error: "Only new, unreviewed discovery items can receive metadata enrichment" }, 409);
+    if (!item) return reply({ success: false, error: "Discovery item not found" }, 404);
+    if (item.status !== "new") return reply({ success: false, error: "Only new, unreviewed discovery items can receive metadata enrichment" }, 409);
 
     const entityResponse = await wikidataRequest({
       action: "wbgetentities", ids: qid, props: "labels|descriptions|claims",
