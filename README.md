@@ -84,7 +84,7 @@ Provider references:
 
 The deployed RSS pipeline currently collects entertainment-industry articles from Variety Film, Variety TV, and Anime Corner. The classifier intentionally marks RSS articles as **news**, not verified catalog records. News items must not be published as movie/series records without matching them to a reliable metadata source and a human review.
 
-The admin Discovery Review screen can list and ignore RSS articles and trigger the scan/classifier. It does not promote articles into the public catalog. Provider-backed metadata matching, item-level artwork license checks, and a verified catalog-import workflow remain planned; the current RSS discovery prototype must not be described as automatic catalog population.
+The admin Discovery Review screen can list and ignore RSS articles and trigger the scan/classifier. It does not promote articles into the public catalog. Provider-backed metadata matching and verified catalog import remain planned. The catalog stores original titles, ISO country/language codes, metadata-source URLs, license and attribution notes. A separate `content_assets` table records each artwork file's source page, creator, license, attribution, and review status; public visitors can only read approved assets attached to published titles. The current RSS discovery prototype must not be described as automatic catalog population.
 
 ## Database and migrations
 
