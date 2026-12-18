@@ -149,6 +149,9 @@ create index discovered_items_classification_idx on public.discovered_items (cla
 create index discovered_items_candidate_idx on public.discovered_items (is_catalog_candidate);
 create index discovered_items_review_status_idx on public.discovered_items (review_status);
 create index discovered_items_published_idx on public.discovered_items (published_at desc);
+create index content_assets_content_id_idx on public.content_assets (content_id);
+create index content_assets_review_status_idx on public.content_assets (review_status);
+create index content_assets_primary_idx on public.content_assets (content_id, asset_type, is_primary);
 
 create or replace function public.is_cinemora_admin()
 returns boolean
