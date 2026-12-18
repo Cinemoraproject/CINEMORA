@@ -40,6 +40,7 @@ export default function PeopleManager() {
   const [contentId, setContentId] = useState("");
   const [characterName, setCharacterName] = useState("");
   const [creditOrder, setCreditOrder] = useState("0");
+  const [roleType, setRoleType] = useState<"actor" | "voice_actor">("actor");
   const [loading, setLoading] = useState(true);
   const [searching, setSearching] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -144,7 +145,7 @@ export default function PeopleManager() {
     if (contentId) {
       const { error: creditError } = await supabase.from("content_cast").insert({
         content_id: contentId, person_id: person.id,
-        character_name: characterName.trim() || null, credit_order: order, role_type: "actor",
+        character_name: characterName.trim() || null, credit_order: order, role_type: roleType,
       });
       if (creditError) notices.push(`Cast credit was not linked: ${creditError.message}`);
     }
@@ -152,7 +153,7 @@ export default function PeopleManager() {
     setMessage(notices.length
       ? `Profile saved for review. ${notices.join(" ")}`
       : "Person profile added to review. It is not public until an admin publishes it; the portrait remains pending separately.");
-    setDraft(null); setPortrait(null); setCommonsResults([]); setContentId(""); setCharacterName(""); setCreditOrder("0");
+    setDraft(null); setPortrait(null); setCommonsResults([]); setContentId(""); setCharacterName(""); setCreditOrder("0"); setRoleType("actor");
     await load(); setSaving(false);
   }
 
@@ -233,6 +234,12 @@ export default function PeopleManager() {
               <input value={characterName} onChange={(event) => setCharacterName(event.target.value)} className="mt-1 w-full rounded-lg border border-white/10 bg-black/30 p-3 text-sm text-white" placeholder="Character name" />
             </label>
           </div>
+          <label className="block text-xs text-gray-400">Credit type
+            <select value={roleType} onChange={(event) => setRoleType(event.target.value as "actor" | "voice_actor")} className="mt-1 w-full rounded-lg border border-white/10 bg-[#101522] p-3 text-sm text-white">
+              <option value="actor">Actor / Actress</option>
+              <option value="voice_actor">Anime / Animation voice actor</option>
+            </select>
+          </label>
           <label className="block text-xs text-gray-400">Cast billing order
             <input type="number" min="0" value={creditOrder} onChange={(event) => setCreditOrder(event.target.value)} className="mt-1 w-full rounded-lg border border-white/10 bg-black/30 p-3 text-sm text-white" />
           </label>
