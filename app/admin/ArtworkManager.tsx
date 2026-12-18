@@ -4,6 +4,24 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { createClient } from "../lib/supabase/client";
 
 type ContentOption = { id: string; title: string };
+type CommonsResult = {
+  title: string;
+  imageUrl: string;
+  originalUrl: string;
+  sourcePageUrl: string;
+  creator: string;
+  credit: string;
+  license: string;
+  licenseUrl: string;
+  attributionText: string;
+  attributionRequired: boolean;
+  usageTerms: string;
+  copyrightStatus: string;
+  width: number | null;
+  height: number | null;
+  mime: string | null;
+  hasLicenseMetadata: boolean;
+};
 type Asset = {
   id: string;
   content_id: string;
@@ -52,6 +70,9 @@ export default function ArtworkManager() {
   const [saving, setSaving] = useState(false);
   const [busyId, setBusyId] = useState("");
   const [message, setMessage] = useState("");
+  const [commonsQuery, setCommonsQuery] = useState("");
+  const [commonsResults, setCommonsResults] = useState<CommonsResult[]>([]);
+  const [commonsLoading, setCommonsLoading] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -73,6 +94,47 @@ export default function ArtworkManager() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  async function searchCommons(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (commonsQuery.trim().length < 2) {
+      setMessage("Enter at least 2 characters to search Wikimedia Commons.");
+      return;
+    }
+    setCommonsLoading(true);
+    setMessage("");
+    setCommonsResults([]);
+    try {
+      const response = await fetch(`/api/commons-artwork?q=${encodeURIComponent(commonsQuery.trim())}`);
+      const payload = await response.json();
+      if (!response.ok || !payload.success) throw new Error(payload.error || "Commons search failed.");
+      setCommonsResults((payload.results || []) as CommonsResult[]);
+      if (!payload.results?.length) setMessage("No Commons images found. Try a shorter title or a different search phrase.");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Commons search failed.");
+    } finally {
+      setCommonsLoading(false);
+    }
+  }
+
+  function useCommonsResult(result: CommonsResult) {
+    setForm((current) => ({
+      ...current,
+      asset_url: result.imageUrl,
+      source_provider: "Wikimedia Commons",
+      source_page_url: result.sourcePageUrl,
+      creator_name: result.creator,
+      license_code: result.license,
+      license_url: result.licenseUrl,
+      attribution_text: result.attributionText,
+    }));
+    setMessage(
+      result.hasLicenseMetadata
+        ? "Commons details copied into the review form. Verify the file page and license terms before adding it."
+        : "This file has incomplete machine-readable license details. Do not approve it until its Commons page is manually verified."
+    );
+    setCommonsResults([]);
+  }
 
   function updateField<K extends keyof typeof emptyForm>(field: K, value: (typeof emptyForm)[K]) {
     setForm((current) => ({ ...current, [field]: value }));
@@ -208,6 +270,50 @@ export default function ArtworkManager() {
         <button type="button" onClick={queueExistingAssets} disabled={saving} className="mt-3 rounded-lg border border-white/20 px-4 py-2 text-sm font-semibold disabled:opacity-50">
           {saving ? "Checking..." : "Queue existing poster/backdrop URLs for review"}
         </button>
+      </section>
+
+      <section className="space-y-4 rounded-xl border border-white/10 bg-white/5 p-4">
+        <div>
+          <h4 className="font-bold">Find artwork on Wikimedia Commons</h4>
+          <p className="mt-1 text-sm text-gray-400">
+            Search reusable media and retrieve each file's published creator and license details. Search results are suggestions only; they are never approved automatically.
+          </p>
+        </div>
+        <form onSubmit={searchCommons} className="flex flex-col gap-2 sm:flex-row">
+          <input
+            value={commonsQuery}
+            onChange={(event) => setCommonsQuery(event.target.value)}
+            placeholder="Search title, actor, character, or artwork..."
+            aria-label="Search Wikimedia Commons artwork"
+            className="min-w-0 flex-1 rounded-lg border border-white/10 bg-black/30 p-3"
+          />
+          <button type="submit" disabled={commonsLoading || commonsQuery.trim().length < 2} className="rounded-lg bg-red-600 px-5 py-3 font-semibold disabled:opacity-50">
+            {commonsLoading ? "Searching..." : "Search Commons"}
+          </button>
+        </form>
+        {commonsResults.length > 0 && (
+          <div className="grid gap-3 sm:grid-cols-2">
+            {commonsResults.map((result) => (
+              <article key={result.sourcePageUrl} className="overflow-hidden rounded-lg border border-white/10 bg-black/20">
+                <div className="flex gap-3 p-3">
+                  <img src={result.imageUrl} alt="" loading="lazy" className="h-28 w-24 shrink-0 rounded bg-black/30 object-contain" />
+                  <div className="min-w-0 flex-1">
+                    <p className="break-words text-sm font-semibold">{result.title}</p>
+                    <p className="mt-1 text-xs text-gray-400">{result.creator || "Creator not identified"}</p>
+                    <p className="mt-1 text-xs text-gray-300">{result.license || "License metadata missing"}</p>
+                    <p className="mt-1 text-xs text-gray-500">{result.width && result.height ? `${result.width} × ${result.height}` : ""} {result.mime || ""}</p>
+                    {!result.hasLicenseMetadata && <p className="mt-1 text-xs text-amber-300">Manual license check required</p>}
+                    {result.copyrightStatus && result.copyrightStatus.toLowerCase() !== "false" && <p className="mt-1 text-xs text-amber-300">Copyright status: {result.copyrightStatus}</p>}
+                    <a href={result.sourcePageUrl} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block text-xs text-red-300 underline">Open Commons file page</a>
+                  </div>
+                </div>
+                <button type="button" onClick={() => useCommonsResult(result)} disabled={!form.content_id} className="w-full border-t border-white/10 px-3 py-2 text-sm font-semibold text-white hover:bg-white/10 disabled:opacity-40">
+                  {form.content_id ? "Use details in review form" : "Choose a catalog title first"}
+                </button>
+              </article>
+            ))}
+          </div>
+        )}
       </section>
 
       <form onSubmit={saveAsset} className="space-y-4 rounded-xl border border-white/10 bg-white/5 p-4">
