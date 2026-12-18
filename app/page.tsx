@@ -34,7 +34,7 @@ type Category =
 type Movie = {
   id: string;
   title: string;
-  year: number;
+  year: number | null;
   type: "Movie" | "Series";
   category: Category;
   genre: string;
@@ -103,8 +103,8 @@ export default function Home() {
         const formattedMovies: Movie[] = data.map((item) => ({
           id: item.id,
           title: item.title || "Untitled",
-          year: item.release_year || 2026,
-          type: item.content_type === "Movie" ? "Movie" : "Series",
+          year: item.release_year ?? null,
+          type: item.content_type === "Series" ? "Series" : "Movie",
           category: categories.includes(item.category as Category)
             ? (item.category as Category)
             : "Movies",
@@ -395,7 +395,7 @@ export default function Home() {
                   <h3 className="text-lg font-bold">{movie.title}</h3>
 
                   <p className="mt-2 text-sm text-gray-400">
-                    {movie.year} · {movie.type} · {movie.genre}
+                    {movie.year ? `${movie.year} · ` : ""}{movie.type} · {movie.genre}
                   </p>
 
                   <p className="mt-2 text-sm text-yellow-400">
@@ -476,7 +476,7 @@ export default function Home() {
                   </h2>
 
                   <p className="mt-3 text-sm text-gray-300">
-                    {selectedMovie.year} · {selectedMovie.type} ·{" "}
+                    {selectedMovie.year ? `${selectedMovie.year} · ` : ""}{selectedMovie.type} ·{" "}
                     {selectedMovie.genre}
                   </p>
 
@@ -711,7 +711,7 @@ export default function Home() {
       )}
 
       <footer className="border-t border-white/10 p-7 text-center text-gray-500">
-        © 2026 CINEMORA. A World of Stories.
+        © {new Date().getFullYear()} CINEMORA. A World of Stories.
       </footer>
     </main>
   );
