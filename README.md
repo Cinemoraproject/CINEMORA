@@ -16,6 +16,7 @@ CINEMORA is a bilingual (English/Bangla) entertainment discovery and catalog pla
 - Admin content creation, editing, publishing, unpublishing, and deletion.
 - Series season/episode management.
 - Admin Discovery Review screen to run the free RSS scan/classifier, inspect article provenance, and ignore irrelevant news.
+- Admin-only Wikidata lookup to find CC0 metadata records and prefill original titles, country/language codes, release year, genres, directors, cast, and source attribution for human review.
 - Supabase Edge Functions for authenticated RSS discovery, conservative news classification, and admin-only discovery review.
 - GitHub Actions production-build check and Vercel deployment previews.
 
@@ -75,6 +76,7 @@ CINEMORA uses a provider-independent approach and must not assume that any API o
 - TMDB/IMDb and other commercial providers may be added only after the required access and permissions are obtained.
 
 Provider references:
+- Wikidata entity search and entity data API: https://www.wikidata.org/w/api.php
 - Wikidata data access: https://www.wikidata.org/wiki/Help:Data_access
 - Wikidata query service policy: https://www.wikidata.org/wiki/Wikidata:SPARQL_query_service/API
 - TVmaze API and licensing: https://www.tvmaze.com/api
@@ -95,9 +97,8 @@ The `supabase/functions` directory mirrors the deployed Edge Function source. Re
 ## Planned work — not yet completed
 
 - Production-grade provider search/import and duplicate matching for licensed metadata sources.
-- Provider-backed metadata matching and verified catalog-import workflow, including item-level provenance and image-license attribution.
-- Country-of-origin and richer original-language discovery.
-- Explicit provider/source attribution on public detail pages.
+- Broader provider-backed matching, duplicate detection, and verified import workflows (TVmaze requires CC BY-SA attribution/ShareAlike compliance).
+- Richer multilingual country-of-origin and original-language discovery from additional providers.
 - Legal pages, contact/reporting process, and a reviewed privacy/cookie policy.
 - End-to-end runtime tests for Supabase Edge Functions and real production Auth/catalog flows.
 - Complete baseline database migrations and operational backup/restore runbook.
