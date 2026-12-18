@@ -301,6 +301,8 @@ export default function ArtworkManager() {
                     <p className="break-words text-sm font-semibold">{result.title}</p>
                     <p className="mt-1 text-xs text-gray-400">{result.creator || "Creator not identified"}</p>
                     <p className="mt-1 text-xs text-gray-300">{result.license || "License metadata missing"}</p>
+                    {result.attributionRequired && <p className="mt-1 text-xs text-amber-300">Attribution required</p>}
+                    {result.usageTerms && <p className="mt-1 text-xs text-gray-400">Terms: {result.usageTerms}</p>}
                     <p className="mt-1 text-xs text-gray-500">{result.width && result.height ? `${result.width} × ${result.height}` : ""} {result.mime || ""}</p>
                     {!result.hasLicenseMetadata && <p className="mt-1 text-xs text-amber-300">Manual license check required</p>}
                     {result.copyrightStatus && result.copyrightStatus.toLowerCase() !== "false" && <p className="mt-1 text-xs text-amber-300">Copyright status: {result.copyrightStatus}</p>}
