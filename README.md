@@ -17,7 +17,8 @@ CINEMORA is a bilingual (English/Bangla) entertainment discovery and catalog pla
 - Series season/episode management.
 - Admin Discovery Review screen to run the free RSS scan/classifier, inspect article provenance, and ignore irrelevant news.
 - Admin Artwork Review queue to record per-file creator, source, license, and attribution before an asset is approved for public display.
-- Admin-only Wikidata lookup to find CC0 metadata records and prefill original titles, country/language codes, release year, genres, directors, cast, and source attribution for human review.
+- Admin-only multilingual Wikidata lookup to find CC0 metadata records and prefill original titles, country/language codes, release year, genres, directors, cast, and source attribution for human review.
+- Public country-of-origin and original/spoken-language filters, driven by verified catalog metadata.
 - Supabase Edge Functions for authenticated RSS discovery, conservative news classification, and admin-only discovery review.
 - GitHub Actions production-build check and Vercel deployment previews.
 
