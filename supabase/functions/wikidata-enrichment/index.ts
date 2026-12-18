@@ -6,7 +6,7 @@ const corsHeaders = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 const WIKIDATA_API = "https://www.wikidata.org/w/api.php";
-const USER_AGENT = "CINEMORA/1.0 (metadata enrichment; https://cinemora-omega.vercel.app)";
+const USER_AGENT = "CINEMORA-MetadataBot/1.0 (https://cinemora-omega.vercel.app/)";
 
 function reply(data: unknown, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -34,7 +34,7 @@ async function wikidataRequest(params: Record<string, string>) {
     headers: { "User-Agent": USER_AGENT, "Accept": "application/json" },
     signal: AbortSignal.timeout(12000),
   });
-  if (!response.ok) throw new Error(`Wikidata returned HTTP ${response.status}`);
+  if (!response.ok) {\n    const retryAfter = response.headers.get("Retry-After");\n    throw new Error(`Wikidata returned HTTP ${response.status}${retryAfter ? `; retry after ${retryAfter}s` : ""}`);\n  }
   return await response.json();
 }
 async function requireAdmin(req: Request) {
@@ -92,9 +92,9 @@ Deno.serve(async (req: Request) => {
     }
 
     const { data: item, error: itemError } = await supabase
-      .from("discovered_items").select("id,title,metadata_json").eq("id", discoveryId).maybeSingle();
+      .from("discovered_items").select("id,title,metadata_json,status").eq("id", discoveryId).maybeSingle();
     if (itemError) return reply({ success: false, error: "Could not read discovery item" }, 500);
-    if (!item) return reply({ success: false, error: "Discovery item not found" }, 404);
+    if (!item) return reply({ success: false, error: "Discovery item not found" }, 404);\n    if (item.status !== "new") return reply({ success: false, error: "Only new, unreviewed discovery items can receive metadata enrichment" }, 409);
 
     const entityResponse = await wikidataRequest({
       action: "wbgetentities", ids: qid, props: "labels|descriptions|claims",
