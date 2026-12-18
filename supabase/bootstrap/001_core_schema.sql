@@ -208,6 +208,7 @@ create policy "Admins manage series episodes"
 -- go through the authenticated content-pipeline Edge Function.
 -- No anon/authenticated policies are created for these tables.
 
+grant usage on schema public to anon, authenticated, service_role;
 grant select on public.admin_users to authenticated;
 grant select on public.contents to anon;
 grant select, insert, update, delete on public.contents to authenticated;
