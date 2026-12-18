@@ -516,6 +516,7 @@ const menu = [
   "Series Manager",
   "Discovery Review",
   "Artwork Review",
+  "People & Cast",
   "Pending Approval",
 ];
   
@@ -789,8 +790,6 @@ const menu = [
               </div>
 
               <CastCreditManager credits={castCredits} onChange={setCastCredits} />
-
-</div>
 
               <div>
                 <label className="mb-2 block text-sm text-gray-300">
