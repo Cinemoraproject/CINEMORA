@@ -15,7 +15,8 @@ CINEMORA is a bilingual (English/Bangla) entertainment discovery and catalog pla
 - Admin sign-in protected by Supabase Auth and the active CINEMORA admin registry.
 - Admin content creation, editing, publishing, unpublishing, and deletion.
 - Series season/episode management.
-- Supabase Edge Functions for RSS discovery, conservative news classification, and an admin-only candidate pipeline.
+- Admin Discovery Review screen to run the free RSS scan/classifier, inspect article provenance, and ignore irrelevant news.
+- Supabase Edge Functions for authenticated RSS discovery, conservative news classification, and admin-only discovery review.
 - GitHub Actions production-build check and Vercel deployment previews.
 
 ## Technology
@@ -83,18 +84,18 @@ Provider references:
 
 The deployed RSS pipeline currently collects entertainment-industry articles from Variety Film, Variety TV, and Anime Corner. The classifier intentionally marks RSS articles as **news**, not verified catalog records. News items must not be published as movie/series records without matching them to a reliable metadata source and a human review.
 
-The admin candidate pipeline is designed for verified catalog candidates. A production-grade metadata-provider sync and a complete admin review UI are still planned work; the current RSS discovery prototype should not be described as automatic catalog population.
+The admin Discovery Review screen can list and ignore RSS articles and trigger the scan/classifier. It does not promote articles into the public catalog. Provider-backed metadata matching, item-level artwork license checks, and a verified catalog-import workflow remain planned; the current RSS discovery prototype must not be described as automatic catalog population.
 
 ## Database and migrations
 
-The `supabase/migrations` directory contains incremental hardening migrations applied to the existing project. It is not yet a complete bootstrap schema for creating a fresh CINEMORA database from zero. Do not apply these incremental migrations to a blank project without first adding the baseline schema and setup migrations.
+The `supabase/migrations` directory contains incremental hardening migrations applied to the existing project. A separate `supabase/bootstrap/001_core_schema.sql` script now provides the baseline schema for a brand-new Supabase project. It is a fresh-project setup script only and must never be run against the existing production database.
 
 The `supabase/functions` directory mirrors the deployed Edge Function source. Required secrets belong in Supabase Edge Function secrets, never in Git.
 
 ## Planned work — not yet completed
 
 - Production-grade provider search/import and duplicate matching for licensed metadata sources.
-- Admin discovery/review interface with provenance and attribution fields.
+- Provider-backed metadata matching and verified catalog-import workflow, including item-level provenance and image-license attribution.
 - Country-of-origin and richer original-language discovery.
 - Explicit provider/source attribution on public detail pages.
 - Legal pages, contact/reporting process, and a reviewed privacy/cookie policy.
