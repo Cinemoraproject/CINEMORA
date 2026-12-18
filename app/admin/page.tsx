@@ -249,20 +249,59 @@ export default function AdminDashboard() {
           .from("contents")
           .update(payload)
           .eq("id", editingId)
+          .select("id")
+          .single()
       : await supabase
           .from("contents")
           .insert({
             ...payload,
             status: "pending",
-          });
+          })
+          .select("id")
+          .single();
 
     if (result.error) {
       setMessage("Error: " + result.error.message);
     } else {
+      const contentId = result.data.id;
+      const artworkCandidates = [
+        form.poster.trim() ? { asset_type: "poster", asset_url: form.poster.trim() } : null,
+        form.backdrop.trim() ? { asset_type: "backdrop", asset_url: form.backdrop.trim() } : null,
+      ].filter((asset): asset is { asset_type: string; asset_url: string } => !!asset);
+      const artworkErrors: string[] = [];
+      for (const asset of artworkCandidates) {
+        const { data: existingAsset, error: lookupError } = await supabase
+          .from("content_assets")
+          .select("id")
+          .eq("content_id", contentId)
+          .eq("asset_type", asset.asset_type)
+          .eq("asset_url", asset.asset_url)
+          .maybeSingle();
+        if (lookupError) {
+          artworkErrors.push(lookupError.message);
+          continue;
+        }
+        if (!existingAsset) {
+          const { error: insertAssetError } = await supabase.from("content_assets").insert({
+            content_id: contentId,
+            ...asset,
+            source_provider: "Admin supplied URL",
+            review_status: "pending",
+            is_primary: true,
+          });
+          if (insertAssetError) artworkErrors.push(insertAssetError.message);
+        }
+      }
+
       setMessage(
-        editingId
+        (editingId
           ? "Content updated successfully!"
-          : "Content saved! Waiting for approval."
+          : "Content saved! Waiting for approval.") +
+          (artworkCandidates.length
+            ? artworkErrors.length
+              ? " Artwork review queue could not be updated; check Artwork Review."
+              : " Artwork added to the license review queue and will appear publicly only after approval."
+            : "")
       );
 
       setForm(emptyForm);
