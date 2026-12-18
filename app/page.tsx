@@ -42,7 +42,7 @@ type Movie = {
   image: string;
   backdrop: string;
   story: string;
-  videoId: string;
+  trailerUrl: string;
   director: string;
   cast: string[];
   runtime?: string;
@@ -113,7 +113,7 @@ export default function Home() {
           image: item.poster_url || "",
           backdrop: item.backdrop_url || item.poster_url || "",
           story: item.story || "",
-          videoId: "",
+          trailerUrl: item.trailer_url || "",
           director: item.director || "Unknown",
           cast: item.cast_members || [],
           runtime: item.runtime || undefined,
@@ -656,22 +656,19 @@ export default function Home() {
                 </div>
               )}
 
-              {selectedMovie.videoId && (
+              {selectedMovie.trailerUrl && (
                 <div className="mt-8">
                   <h3 className="mb-3 text-xl font-bold">
                     {bn ? "অফিশিয়াল ট্রেলার" : "Official Trailer"}
                   </h3>
-
-                  <div className="aspect-video overflow-hidden rounded-xl border border-white/10 bg-black">
-                    <iframe
-                      className="h-full w-full"
-                      src={`https://www.youtube-nocookie.com/embed/${selectedMovie.videoId}`}
-                      title={`${selectedMovie.title} trailer`}
-                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                      referrerPolicy="strict-origin-when-cross-origin"
-                      allowFullScreen
-                    />
-                  </div>
+                  <a
+                    href={selectedMovie.trailerUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex rounded-lg bg-red-600 px-5 py-3 font-semibold text-white transition hover:bg-red-700"
+                  >
+                    {bn ? "ট্রেলার দেখুন" : "Watch Trailer"}
+                  </a>
                 </div>
               )}
             </div>
