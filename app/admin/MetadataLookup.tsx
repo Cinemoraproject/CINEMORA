@@ -31,6 +31,7 @@ export default function MetadataLookup({ onImport }: { onImport: (draft: Wikidat
   const [results, setResults] = useState<SearchResult[]>([]);
   const [loading, setLoading] = useState(false);
   const [selected, setSelected] = useState("");
+  const [importing, setImporting] = useState("");
   const [message, setMessage] = useState("");
 
   async function search(event: FormEvent<HTMLFormElement>) {
@@ -70,6 +71,25 @@ export default function MetadataLookup({ onImport }: { onImport: (draft: Wikidat
     }
   }
 
+  async function importToPending(id: string) {
+    setImporting(id);
+    setMessage("");
+    try {
+      const response = await fetch("/api/catalog-import", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id }),
+      });
+      const data = await response.json();
+      if (!response.ok || !data.success) throw new Error(data.error || "Could not import this title.");
+      setMessage(`Added "${data.content.title}" to Pending Approval. No artwork was imported and Auto-Publish remains off for this record.`);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Catalog import failed.");
+    } finally {
+      setImporting("");
+    }
+  }
+
   return (
     <section className="rounded-xl border border-white/10 bg-black/20 p-4">
       <div className="mb-3">
@@ -104,7 +124,7 @@ export default function MetadataLookup({ onImport }: { onImport: (draft: Wikidat
           <option value="fr">Français</option>
           <option value="es">Español</option>
         </select>
-        <button type="submit" disabled={loading || query.trim().length < 2} className="rounded-lg bg-red-600 px-5 py-3 font-semibold disabled:opacity-50">
+        <button type="submit" disabled={loading || !!importing || query.trim().length < 2} className="rounded-lg bg-red-600 px-5 py-3 font-semibold disabled:opacity-50">
           {loading ? "Searching..." : "Search Wikidata"}
         </button>
       </form>
@@ -118,15 +138,20 @@ export default function MetadataLookup({ onImport }: { onImport: (draft: Wikidat
                 {result.description && <p className="mt-1 text-sm text-gray-400">{result.description}</p>}
                 <a href={result.sourceUrl} target="_blank" rel="noopener noreferrer" className="mt-1 inline-block text-xs text-red-300 underline">Wikidata source</a>
               </div>
-              <button type="button" disabled={loading} onClick={() => useResult(result.id)} className="rounded-lg border border-white/20 px-4 py-2 text-sm font-semibold hover:border-red-500 disabled:opacity-50">
-                {selected === result.id ? "Loading..." : "Use metadata"}
-              </button>
+              <div className="flex flex-wrap gap-2">
+                <button type="button" disabled={loading || !!importing} onClick={() => useResult(result.id)} className="rounded-lg border border-white/20 px-4 py-2 text-sm font-semibold hover:border-red-500 disabled:opacity-50">
+                  {selected === result.id ? "Loading..." : "Use metadata"}
+                </button>
+                <button type="button" disabled={loading || !!importing} onClick={() => importToPending(result.id)} className="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold hover:bg-red-500 disabled:opacity-50">
+                  {importing === result.id ? "Importing..." : "Import to Pending"}
+                </button>
+              </div>
             </article>
           ))}
         </div>
       )}
       <p className="mt-3 text-xs text-gray-500">
-        Artwork is not imported automatically. Check the individual file's license and attribution before adding it.
+        Direct import accepts only confidently identified media records, creates a pending catalog entry, and never imports artwork. Portrait/poster files require separate license review.
       </p>
     </section>
   );
