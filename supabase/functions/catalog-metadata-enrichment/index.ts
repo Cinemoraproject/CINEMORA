@@ -130,6 +130,7 @@ function mapTVmaze(show: any) {
     runtime_minutes: Number.isInteger(show.runtime) ? show.runtime : null,
     official_site: clean(show.officialSite, 500) || null,
     summary: clean(show.summary, 1200),
+    rating: Number.isFinite(show.rating?.average) ? show.rating.average : null,
     network: clean(show.network?.name, 120) || clean(show.webChannel?.name, 120) || null,
     origin_country_code: clean(show.network?.country?.code || show.webChannel?.country?.code, 2).toUpperCase() || null,
     source_url: clean(show.url, 500),
