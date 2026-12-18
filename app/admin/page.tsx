@@ -113,20 +113,54 @@ export default function AdminDashboard() {
 
   async function saveContent(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+
+    const title = form.title.trim();
+    const year = form.year ? Number(form.year) : null;
+    const rating = form.rating ? Number(form.rating) : null;
+    const imageAndTrailerUrls = [form.poster, form.backdrop, form.trailer].filter(Boolean);
+    const hasInvalidUrl = imageAndTrailerUrls.some((value) => {
+      try {
+        const url = new URL(value);
+        return url.protocol !== "https:" && url.protocol !== "http:";
+      } catch {
+        return true;
+      }
+    });
+
+    if (!title) {
+      setMessage("Please enter a content title.");
+      return;
+    }
+
+    if (year !== null && (!Number.isInteger(year) || year < 1888 || year > 2100)) {
+      setMessage("Release year must be a whole number between 1888 and 2100.");
+      return;
+    }
+
+    if (rating !== null && (!Number.isFinite(rating) || rating < 0 || rating > 10)) {
+      setMessage("Rating must be between 0 and 10.");
+      return;
+    }
+
+    if (hasInvalidUrl) {
+      setMessage("Poster, backdrop, and trailer links must use a valid HTTP or HTTPS URL.");
+      return;
+    }
+
     setSaving(true);
     setMessage("");
 
     const payload = {
-      title: form.title.trim(),
+      title,
       slug: editingId
         ? contents.find((item) => item.id === editingId)?.slug ||
           makeSlug(form.title)
         : makeSlug(form.title),
       content_type: form.type,
       category: form.category,
-      release_year: form.year ? Number(form.year) : null,
+      release_year: year,
       genre: form.genre || null,
-      rating: form.rating ? Number(form.rating) : null,
+      rating,
       poster_url: form.poster || null,
       backdrop_url: form.backdrop || null,
       story: form.story || null,
