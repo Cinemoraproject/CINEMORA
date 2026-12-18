@@ -34,6 +34,17 @@ type Episode = {
 const inputClass =
   "w-full rounded-lg border border-white/10 bg-[#101522] p-3 text-white outline-none focus:border-red-500";
 
+function isValidHttpUrl(value: string) {
+  if (!value.trim()) return true;
+
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" || url.protocol === "http:";
+  } catch {
+    return false;
+  }
+}
+
 export default function SeriesManager({
   series,
 }: {
@@ -143,11 +154,27 @@ export default function SeriesManager({
       return;
     }
 
+    const parsedSeasonNumber = Number(seasonNumber);
+    const parsedSeasonYear = seasonYear ? Number(seasonYear) : null;
+
+    if (!Number.isInteger(parsedSeasonNumber) || parsedSeasonNumber < 1) {
+      setMessage("Season number must be a positive whole number.");
+      return;
+    }
+
+    if (
+      parsedSeasonYear !== null &&
+      (!Number.isInteger(parsedSeasonYear) || parsedSeasonYear < 1888 || parsedSeasonYear > 2100)
+    ) {
+      setMessage("Season release year must be between 1888 and 2100.");
+      return;
+    }
+
     const payload = {
       content_id: selectedSeries,
-      season_number: Number(seasonNumber),
-      title: seasonTitle || `Season ${seasonNumber}`,
-      release_year: seasonYear ? Number(seasonYear) : null,
+      season_number: parsedSeasonNumber,
+      title: seasonTitle.trim() || `Season ${parsedSeasonNumber}`,
+      release_year: parsedSeasonYear,
       updated_at: new Date().toISOString(),
     };
 
@@ -222,10 +249,28 @@ export default function SeriesManager({
       return;
     }
 
+    const parsedEpisodeNumber = Number(episodeNumber);
+    const trimmedEpisodeTitle = episodeTitle.trim();
+
+    if (!Number.isInteger(parsedEpisodeNumber) || parsedEpisodeNumber < 1) {
+      setMessage("Episode number must be a positive whole number.");
+      return;
+    }
+
+    if (!trimmedEpisodeTitle) {
+      setMessage("Please enter an episode title.");
+      return;
+    }
+
+    if (!isValidHttpUrl(thumbnail) || !isValidHttpUrl(trailer)) {
+      setMessage("Episode thumbnail and trailer links must use valid HTTP or HTTPS URLs.");
+      return;
+    }
+
     const payload = {
       season_id: selectedSeason,
-      episode_number: Number(episodeNumber),
-      title: episodeTitle.trim(),
+      episode_number: parsedEpisodeNumber,
+      title: trimmedEpisodeTitle,
       description: description || null,
       thumbnail_url: thumbnail || null,
       trailer_url: trailer || null,
