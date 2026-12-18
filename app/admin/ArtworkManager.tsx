@@ -186,11 +186,12 @@ export default function ArtworkManager() {
       attribution_text: form.attribution_text.trim() || null,
       updated_at: new Date().toISOString(),
     };
-    let result;
+    let saveError: string | null = null;
+    let reviewReset = false;
     if (editingId) {
       const { data: previous, error: previousError } = await supabase
         .from("content_assets")
-        .select("asset_type, asset_url, source_provider, source_page_url, creator_name, license_code, license_url, attribution_text, review_status")
+        .select("asset_type, asset_url, source_provider, source_page_url, creator_name, license_code, license_url, attribution_text")
         .eq("id", editingId)
         .single();
       if (previousError || !previous) {
@@ -198,26 +199,32 @@ export default function ArtworkManager() {
         setSaving(false);
         return;
       }
-      const rightsDetailsChanged = (
+      reviewReset = (
         ["asset_type", "asset_url", "source_provider", "source_page_url", "creator_name", "license_code", "license_url", "attribution_text"] as const
       ).some((key) => (previous[key] || "") !== (payload[key] || ""));
-      result = await supabase
+      const { error } = await supabase
         .from("content_assets")
         .update({
           ...payload,
-          ...(rightsDetailsChanged ? { review_status: "pending" } : {}),
+          ...(reviewReset ? { review_status: "pending" } : {}),
         })
         .eq("id", editingId);
-      if (!result.error && rightsDetailsChanged) {
-        setMessage("Artwork rights or source details changed. The asset has been returned to pending review.");
-      }
+      saveError = error?.message || null;
     } else {
-      result = await supabase.from("content_assets").insert({ ...payload, review_status: "pending" });
+      const { error } = await supabase.from("content_assets").insert({ ...payload, review_status: "pending" });
+      saveError = error?.message || null;
     }
-    if (result.error) {
-      setMessage(result.error.message);
+
+    if (saveError) {
+      setMessage(saveError);
     } else {
-      if (!message || !editingId) setMessage(editingId ? "Artwork details updated." : "Artwork added to the review queue.");
+      setMessage(
+        reviewReset
+          ? "Artwork rights or source details changed. The asset has been returned to pending review."
+          : editingId
+            ? "Artwork details updated."
+            : "Artwork added to the review queue."
+      );
       setForm(emptyForm);
       setEditingId("");
       await load();
