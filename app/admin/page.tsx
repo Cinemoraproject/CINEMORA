@@ -5,6 +5,7 @@ import SeriesManager from "./SeriesManager";
 import DiscoveryManager from "./DiscoveryManager";
 import MetadataLookup, { type WikidataDraft } from "./MetadataLookup";
 import ArtworkManager from "./ArtworkManager";
+import PeopleManager from "./PeopleManager";
 
 import { useEffect, useState } from "react";
 import { createClient } from "../lib/supabase/client";
@@ -430,6 +431,7 @@ const menu = [
   "Series Manager",
   "Discovery Review",
   "Artwork Review",
+  "People Manager",
   "Pending Approval",
 ];
   
@@ -505,6 +507,7 @@ const menu = [
 
           {activeTab === "Discovery Review" && <DiscoveryManager />}
           {activeTab === "Artwork Review" && <ArtworkManager />}
+          {activeTab === "People Manager" && <PeopleManager />}
           
 
           {activeTab === "Dashboard" && (

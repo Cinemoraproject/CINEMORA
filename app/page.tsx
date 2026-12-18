@@ -23,6 +23,15 @@ type Episode = {
   release_date: string | null;
 };
 
+type CastProfile = {
+  id: string;
+  name: string;
+  slug: string;
+  characterName: string | null;
+  roleType: string;
+  portraitUrl: string;
+};
+
 type Category =
   | "Movies"
   | "Series"
@@ -96,6 +105,8 @@ export default function Home() {
   const [selectedSeason, setSelectedSeason] = useState<string | null>(null);
   const [loadingSeasons, setLoadingSeasons] = useState(false);
   const [loadingEpisodes, setLoadingEpisodes] = useState(false);
+  const [castProfiles, setCastProfiles] = useState<CastProfile[]>([]);
+  const [loadingCastProfiles, setLoadingCastProfiles] = useState(false);
 
   const bn = language === "বাংলা";
 
@@ -255,6 +266,49 @@ export default function Home() {
     };
   }, [selectedSeason]);
 
+  useEffect(() => {
+    if (!selectedMovie) {
+      setCastProfiles([]);
+      return;
+    }
+    let cancelled = false;
+    const fetchCastProfiles = async () => {
+      setLoadingCastProfiles(true);
+      const supabase = createClient();
+      const { data, error } = await supabase
+        .from("content_cast")
+        .select("id, character_name, role_type, credit_order, people!inner(id, name, slug, status, person_assets(asset_url, review_status, is_primary))")
+        .eq("content_id", selectedMovie.id)
+        .eq("people.status", "published")
+        .order("credit_order");
+      if (cancelled) return;
+      if (error) {
+        console.error("Cast profile lookup error:", error);
+        setCastProfiles([]);
+      } else {
+        const profiles = (data || []).flatMap((credit: any) => {
+          const person = Array.isArray(credit.people) ? credit.people[0] : credit.people;
+          if (!person) return [];
+          const assets = person.person_assets || [];
+          const portrait = assets.find((asset: any) => asset.review_status === "approved" && asset.is_primary)
+            || assets.find((asset: any) => asset.review_status === "approved");
+          return [{
+            id: person.id,
+            name: person.name,
+            slug: person.slug,
+            characterName: credit.character_name || null,
+            roleType: credit.role_type || "actor",
+            portraitUrl: portrait?.asset_url || "",
+          }];
+        });
+        setCastProfiles(profiles);
+      }
+      setLoadingCastProfiles(false);
+    };
+    void fetchCastProfiles();
+    return () => { cancelled = true; };
+  }, [selectedMovie?.id]);
+
   const availableCountries = Array.from(new Set(movies.flatMap((movie) => movie.originCountries))).sort();
   const availableLanguages = Array.from(new Set(movies.flatMap((movie) => [movie.originalLanguage, ...movie.spokenLanguages].filter(Boolean)))).sort();
   const normalizedSearch = search.trim().toLocaleLowerCase();
@@ -298,6 +352,10 @@ export default function Home() {
         <h1 className="text-2xl font-black tracking-widest text-red-500">
           CINEMORA
         </h1>
+
+        <a href="/people" className="mr-3 rounded-full border border-white/15 px-4 py-2 text-sm text-gray-300 transition hover:border-red-500 hover:text-white">
+          {bn ? "অভিনয়শিল্পী" : "People"}
+        </a>
 
         <button
           onClick={() => setLanguage(bn ? "EN" : "বাংলা")}
@@ -673,22 +731,34 @@ export default function Home() {
                 </div>
               )}
 
-              {selectedMovie.cast.length > 0 && (
+              {(selectedMovie.cast.length > 0 || castProfiles.length > 0) && (
                 <div className="mt-7">
-                  <h3 className="mb-3 text-xl font-bold">
-                    {bn ? "অভিনয়ে" : "Cast"}
-                  </h3>
-
-                  <div className="flex flex-wrap gap-2">
-                    {selectedMovie.cast.map((person, index) => (
-                      <span
-                        key={`${person}-${index}`}
-                        className="rounded-full border border-white/10 bg-white/5 px-3 py-2 text-sm text-gray-200"
-                      >
-                        {person}
-                      </span>
-                    ))}
+                  <div className="mb-3 flex items-center justify-between gap-3">
+                    <h3 className="text-xl font-bold">{bn ? "অভিনয়ে" : "Cast"}</h3>
+                    <a href="/people" className="text-xs font-semibold text-red-300 hover:text-red-200">{bn ? "সব শিল্পী" : "Explore people"} →</a>
                   </div>
+                  {loadingCastProfiles && <p className="mb-3 text-xs text-gray-500">{bn ? "প্রোফাইল লোড হচ্ছে..." : "Loading verified profiles..."}</p>}
+                  {castProfiles.length > 0 ? (
+                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+                      {castProfiles.map((person) => (
+                        <a key={person.id} href={`/people/${person.slug}`} className="flex min-w-0 items-center gap-3 rounded-xl border border-white/10 bg-white/5 p-2 transition hover:border-red-500">
+                          {person.portraitUrl ? <img src={person.portraitUrl} alt={person.name} loading="lazy" className="h-14 w-12 shrink-0 rounded-lg object-cover" /> :
+                            <span className="grid h-14 w-12 shrink-0 place-items-center rounded-lg bg-slate-800 text-lg font-bold text-slate-400">{person.name.slice(0,1)}</span>}
+                          <span className="min-w-0"><span className="block truncate text-sm font-semibold">{person.name}</span>
+                            {person.characterName && <span className="block truncate text-xs text-gray-400">{person.characterName}</span>}
+                            <span className="mt-1 block text-[10px] text-red-300">{bn ? "প্রোফাইল দেখুন" : "View profile"} ↗</span>
+                          </span>
+                        </a>
+                      ))}
+                    </div>
+                  ) : null}
+                  {selectedMovie.cast.filter((name) => !castProfiles.some((profile) => profile.name.trim().toLocaleLowerCase() === name.trim().toLocaleLowerCase())).length > 0 && (
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      {selectedMovie.cast.filter((name) => !castProfiles.some((profile) => profile.name.trim().toLocaleLowerCase() === name.trim().toLocaleLowerCase())).map((person, index) => (
+                        <span key={`${person}-legacy-${index}`} className="rounded-full border border-white/10 bg-white/5 px-3 py-2 text-sm text-gray-200">{person}</span>
+                      ))}
+                    </div>
+                  )}
                 </div>
               )}
 
