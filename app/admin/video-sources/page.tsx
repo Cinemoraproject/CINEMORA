@@ -102,7 +102,7 @@ export default function VideoSourcesPage() {
     <main className="min-h-screen bg-[#080b14] px-4 py-8 text-white sm:px-8">
       <div className="mx-auto max-w-5xl">
         <div className="mb-8 flex flex-wrap items-center justify-between gap-3">
-          <div><p className="text-sm font-bold tracking-widest text-red-400">CINEMORA CONTROL CENTER</p><h1 className="mt-2 text-3xl font-black">Video Sources</h1></div>
+          <div><p className="text-sm font-bold tracking-widest text-red-400">CINEMORA CONTROL CENTER</p><h1 className="mt-2 text-3xl font-black">Video Sources</h1><a href="/player-demo" className="mt-3 inline-flex text-sm font-semibold text-red-300 underline">Try sample player demo</a></div>
           <a href="/admin" className="rounded-lg border border-white/15 px-4 py-2 hover:border-red-500">Back to Admin</a>
         </div>
         {message && <p className="mb-5 rounded-lg border border-white/10 bg-white/5 p-3 text-sm text-gray-200">{message}</p>}
