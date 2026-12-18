@@ -28,7 +28,7 @@ async function wikidata(params: Record<string, string>) {
 function claimIds(entity: any, property: string): string[] {
   return (entity?.claims?.[property] || [])
     .map((claim: any) => claim?.mainsnak?.datavalue?.value?.id)
-    .filter((value: unknown): value is string => typeof value === "string" && /^Q\\d+$/.test(value));
+    .filter((value: unknown): value is string => typeof value === "string" && /^Q\d+$/.test(value));
 }
 
 function claimValue(entity: any, property: string) {
