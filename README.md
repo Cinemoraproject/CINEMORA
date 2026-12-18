@@ -16,7 +16,7 @@ CINEMORA is a bilingual (English/Bangla) entertainment discovery and catalog pla
 - Admin content creation, editing, publishing, unpublishing, and deletion.
 - Series season/episode management.
 - Admin Discovery Review screen to run the free RSS scan/classifier, inspect article provenance, and ignore irrelevant news.
-- Admin Artwork Review queue to record per-file creator, source, license, and attribution before an asset is approved for public display.
+- Admin Artwork Review queue with Wikimedia Commons image search, per-file creator/source/license/attribution prefill, and explicit human approval before public display.
 - Admin-only multilingual Wikidata lookup to find CC0 metadata records and prefill original titles, country/language codes, release year, genres, directors, cast, and source attribution for human review.
 - Public country-of-origin and original/spoken-language filters, driven by verified catalog metadata.
 - Supabase Edge Functions for authenticated RSS discovery, conservative news classification, and admin-only discovery review.
@@ -73,7 +73,7 @@ CINEMORA uses a provider-independent approach and must not assume that any API o
 
 - **Wikidata** may be used for factual metadata under its applicable open-data terms. Follow its query-service usage policies, identify CINEMORA with a descriptive User-Agent, and keep queries bounded.
 - **TVmaze** offers a public TV metadata API under CC BY-SA. Any use must provide attribution and comply with the ShareAlike requirements. Link back to the relevant TVmaze record where applicable.
-- **Wikimedia Commons** media must be reviewed item-by-item. Store the file's source page, creator, license, and required attribution; do not assume every image is public domain.
+- **Wikimedia Commons** media must be reviewed item-by-item. The admin artwork search reads file-level `imageinfo`/`extmetadata` fields and pre-fills the review form; incomplete metadata is flagged. Store the file's source page, creator, license, and required attribution; do not assume every image is public domain. Search results are never auto-approved, and the Commons file page and license terms must be checked by an admin before approval.
 - **AniList is not enabled.** Its current API terms restrict competing services of the same nature and prohibit hoarding/mass collection. CINEMORA must not integrate it without explicit permission from AniList.
 - TMDB/IMDb and other commercial providers may be added only after the required access and permissions are obtained.
 
@@ -99,7 +99,7 @@ The `supabase/functions` directory mirrors the deployed Edge Function source. Re
 ## Planned work — not yet completed
 
 - Production-grade provider search/import and duplicate matching for licensed metadata sources.
-- Automatic Wikimedia Commons file-license retrieval and a verified image-selection workflow; the current artwork review requires admins to enter and verify each file's license details.
+- Deeper Wikimedia Commons license verification and an auditable evidence snapshot; the current search retrieves machine-readable file metadata but still requires a human to verify the Commons file page and license conditions.
 - Broader provider-backed matching, duplicate detection, and verified import workflows (TVmaze requires CC BY-SA attribution/ShareAlike compliance).
 - Richer multilingual country-of-origin and original-language discovery from additional providers.
 - Legal pages, contact/reporting process, and a reviewed privacy/cookie policy.
