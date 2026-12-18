@@ -26,4 +26,4 @@ The function source files are mirrored from the deployed project. Leading whites
 
 ## Production status
 
-The four migrations in this folder have already been applied to the existing CINEMORA project and verified there. No secrets or API key values are stored in this repository. Required keys must remain in Supabase Edge Function secrets.
+The five migrations in this folder have already been applied to the existing CINEMORA project and verified there. No secrets or API key values are stored in this repository. Required keys must remain in Supabase Edge Function secrets.
