@@ -17,7 +17,7 @@ type AuditEvent = {
   threshold: number;
   reason: string;
   created_at: string;
-  contents?: { title: string }[] | null;
+  contents?: { title: string } | null;
 };
 
 const panel = "rounded-xl border border-white/10 bg-white/5 p-5";
@@ -52,7 +52,7 @@ export default function AutoPublishManager() {
     if (auditResult.error) {
       setAuditEvents([]);
     } else {
-      setAuditEvents((auditResult.data || []) as AuditEvent[]);
+      setAuditEvents((auditResult.data || []) as unknown as AuditEvent[]);
     }
 
     if (readError || !data) {
@@ -194,7 +194,7 @@ export default function AutoPublishManager() {
             {auditEvents.map((event) => (
               <article key={event.id} className="rounded-lg border border-white/10 bg-black/20 p-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-sm font-semibold">{event.contents?.[0]?.title || "Catalog title"}</p>
+                  <p className="text-sm font-semibold">{event.contents?.title || "Catalog title"}</p>
                   <span className="text-xs text-gray-400">{new Date(event.created_at).toLocaleString()}</span>
                 </div>
                 <p className="mt-1 text-xs text-gray-300">Confidence {event.confidence}% · Required {event.threshold}%</p>
