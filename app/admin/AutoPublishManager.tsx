@@ -52,7 +52,11 @@ export default function AutoPublishManager() {
     if (auditResult.error) {
       setAuditEvents([]);
     } else {
-      setAuditEvents((auditResult.data || []) as unknown as AuditEvent[]);
+      const events = (auditResult.data || []).map((item: any) => ({
+        ...item,
+        contents: Array.isArray(item.contents) ? item.contents[0] || null : item.contents || null,
+      }));
+      setAuditEvents(events as AuditEvent[]);
     }
 
     if (readError || !data) {
