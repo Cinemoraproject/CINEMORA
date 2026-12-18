@@ -186,13 +186,38 @@ export default function ArtworkManager() {
       attribution_text: form.attribution_text.trim() || null,
       updated_at: new Date().toISOString(),
     };
-    const result = editingId
-      ? await supabase.from("content_assets").update(payload).eq("id", editingId)
-      : await supabase.from("content_assets").insert({ ...payload, review_status: "pending" });
+    let result;
+    if (editingId) {
+      const { data: previous, error: previousError } = await supabase
+        .from("content_assets")
+        .select("asset_type, asset_url, source_provider, source_page_url, creator_name, license_code, license_url, attribution_text, review_status")
+        .eq("id", editingId)
+        .single();
+      if (previousError || !previous) {
+        setMessage(previousError?.message || "Could not verify the existing artwork record.");
+        setSaving(false);
+        return;
+      }
+      const rightsDetailsChanged = (
+        ["asset_type", "asset_url", "source_provider", "source_page_url", "creator_name", "license_code", "license_url", "attribution_text"] as const
+      ).some((key) => (previous[key] || "") !== (payload[key] || ""));
+      result = await supabase
+        .from("content_assets")
+        .update({
+          ...payload,
+          ...(rightsDetailsChanged ? { review_status: "pending" } : {}),
+        })
+        .eq("id", editingId);
+      if (!result.error && rightsDetailsChanged) {
+        setMessage("Artwork rights or source details changed. The asset has been returned to pending review.");
+      }
+    } else {
+      result = await supabase.from("content_assets").insert({ ...payload, review_status: "pending" });
+    }
     if (result.error) {
       setMessage(result.error.message);
     } else {
-      setMessage(editingId ? "Artwork details updated. Review status was not changed." : "Artwork added to the review queue.");
+      if (!message || !editingId) setMessage(editingId ? "Artwork details updated." : "Artwork added to the review queue.");
       setForm(emptyForm);
       setEditingId("");
       await load();
