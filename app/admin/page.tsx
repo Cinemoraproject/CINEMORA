@@ -3,6 +3,7 @@
 
 import SeriesManager from "./SeriesManager";
 import DiscoveryManager from "./DiscoveryManager";
+import MetadataLookup, { type WikidataDraft } from "./MetadataLookup";
 
 import { useEffect, useState } from "react";
 import { createClient } from "../lib/supabase/client";
@@ -116,6 +117,28 @@ export default function AdminDashboard() {
       ...previous,
       [field]: value,
     }));
+  }
+
+  function applyWikidataDraft(draft: WikidataDraft) {
+    setForm((previous) => ({
+      ...previous,
+      title: draft.title || previous.title,
+      originalTitle: draft.originalTitle || previous.originalTitle,
+      originalLanguage: draft.originalLanguage?.code || previous.originalLanguage,
+      originCountries: draft.countries?.map((country) => country.code).filter(Boolean).join(", ") || previous.originCountries,
+      spokenLanguages: draft.originalLanguage?.code || previous.spokenLanguages,
+      year: draft.releaseYear ? String(draft.releaseYear) : previous.year,
+      story: draft.description || previous.story,
+      genre: draft.genres?.join(", ") || previous.genre,
+      director: draft.directors?.join(", ") || previous.director,
+      cast: draft.cast?.join(", ") || previous.cast,
+      metadataSource: "Wikidata",
+      externalId: draft.id,
+      metadataSourceUrl: draft.sourceUrl,
+      metadataLicense: "CC0",
+      metadataAttribution: "Wikidata contributors (CC0)",
+    }));
+    setMessage("Wikidata metadata loaded. Review every field before saving.");
   }
 
   function makeSlug(title: string) {
@@ -465,6 +488,8 @@ const menu = [
               <h3 className="text-xl font-bold">
                 {editingId ? "Edit Content" : "Add New Content"}
               </h3>
+
+              <MetadataLookup onImport={applyWikidataDraft} />
 
               <div>
                 <label className="mb-2 block text-sm text-gray-300">
