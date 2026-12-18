@@ -240,10 +240,13 @@ export default function Home() {
       </nav>
 
       <section className="relative flex min-h-[500px] items-center overflow-hidden px-6 py-20 md:min-h-[600px]">
-        <img
-          src="https://image.tmdb.org/t/p/original/or06FN3Dka5tukK1e9sl16pB3iy.jpg"
-          alt="Avengers Endgame"
-          className="absolute inset-0 h-full w-full object-cover object-center"
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-[radial-gradient(ellipse_at_72%_42%,rgba(220,38,38,0.24),transparent_38%),radial-gradient(ellipse_at_25%_60%,rgba(30,64,175,0.18),transparent_42%),linear-gradient(115deg,#080b14_5%,#111827_55%,#080b14_100%)]"
+        />
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 opacity-30 [background-image:linear-gradient(rgba(255,255,255,0.035)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.035)_1px,transparent_1px)] [background-size:72px_72px]"
         />
 
         <div className="absolute inset-0 bg-gradient-to-r from-[#080b14] via-[#080b14]/80 to-transparent" />
