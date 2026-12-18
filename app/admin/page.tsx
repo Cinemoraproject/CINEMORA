@@ -430,6 +430,7 @@ const menu = [
   "Series Manager",
   "Discovery Review",
   "Artwork Review",
+  "Video Sources",
   "Pending Approval",
 ];
   
@@ -505,6 +506,12 @@ const menu = [
 
           {activeTab === "Discovery Review" && <DiscoveryManager />}
           {activeTab === "Artwork Review" && <ArtworkManager />}
+          {activeTab === "Video Sources" && (
+            <div className="rounded-xl border border-white/10 bg-white/5 p-5">
+              <p className="mb-4 text-sm text-gray-300">Add, review, and approve supported external video players.</p>
+              <a href="/admin/video-sources" className="inline-flex rounded-lg bg-red-600 px-5 py-3 font-bold hover:bg-red-700">Open Video Sources Manager</a>
+            </div>
+          )}
           
 
           {activeTab === "Dashboard" && (
